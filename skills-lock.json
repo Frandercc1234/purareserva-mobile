@@ -1,0 +1,82 @@
+{
+  "version": 2,
+  "skills": {
+    "expo-data-fetching": {
+      "source": "expo/skills",
+      "commit": "a857fb5364531d58c6e702b3398acfbf40bbaf4b",
+      "sourceType": "github",
+      "skillPath": "plugins/expo/skills/expo-data-fetching/SKILL.md",
+      "computedHash": "bda9f3549d963b6c518f1c34646b55cc1ec751ed69c128356b7ecb2f371d6c94"
+    },
+    "expo-examples": {
+      "source": "expo/skills",
+      "commit": "a857fb5364531d58c6e702b3398acfbf40bbaf4b",
+      "sourceType": "github",
+      "skillPath": "plugins/expo/skills/expo-examples/SKILL.md",
+      "computedHash": "dfbc498b72eefb9a7baebbef4965b9cd8292f46c581b602d59012b88e92cf668"
+    },
+    "expo-native-ui": {
+      "source": "expo/skills",
+      "commit": "a857fb5364531d58c6e702b3398acfbf40bbaf4b",
+      "sourceType": "github",
+      "skillPath": "plugins/expo/skills/expo-native-ui/SKILL.md",
+      "computedHash": "6f2514b968534810bbabec5003d7ff9caa8553385e19fe6d6a7685ab5882e744"
+    },
+    "expo-router": {
+      "source": "expo/skills",
+      "commit": "a857fb5364531d58c6e702b3398acfbf40bbaf4b",
+      "sourceType": "github",
+      "skillPath": "plugins/expo/skills/expo-router/SKILL.md",
+      "computedHash": "ee023d92fdf52f8ddf50c267b72e453e592249110e9ad262ed186248bc296199"
+    },
+    "find-skills": {
+      "source": "vercel-labs/skills",
+      "commit": "6de9f49a6025650df82d05dabae7a0a5c3f254ad",
+      "sourceType": "github",
+      "skillPath": "skills/find-skills/SKILL.md",
+      "computedHash": "7bc223e2aafbdbf6e50ea243ba6ef67fe432bb069ab439fea0390795dac0bf7f"
+    },
+    "maestro-mobile-testing": {
+      "source": "tovimx/maestro-mobile-testing-skill",
+      "commit": "d4c0be2c1e75735712fa01398fa43d74bcf8ccc7",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "6de6f7ed0b50c259588256c9c0164ee0f2147c00b62059be0312c2e4a9ac6d1d"
+    },
+    "react-native-testing": {
+      "source": "callstack/react-native-testing-library",
+      "commit": "07df7ea96154a04051becb56039db696b31d20b0",
+      "sourceType": "github",
+      "skillPath": "skills/react-native-testing/SKILL.md",
+      "computedHash": "9bed4271c080eb6ff6745db5a634b28552571f197d6b5efe58a734e75fe162f0"
+    },
+    "styling-nativewind-v4-expo": {
+      "source": "tristanmanchester/agent-skills",
+      "commit": "2b11ad44d295d6af3687c6b062474a50493fe41e",
+      "sourceType": "github",
+      "skillPath": "styling-nativewind-v4-expo/SKILL.md",
+      "computedHash": "bd2f848f139315fc467020a024b47095f57915262c6e1471af12078ddf6a2678"
+    },
+    "supabase": {
+      "source": "supabase/agent-skills",
+      "commit": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+      "sourceType": "github",
+      "skillPath": "skills/supabase/SKILL.md",
+      "computedHash": "2fbff32fd63b7d31585cacf0ed43e5bf8d05dd20d6c0c751d256cb967a00eec1"
+    },
+    "supabase-postgres-best-practices": {
+      "source": "supabase/agent-skills",
+      "commit": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+      "sourceType": "github",
+      "skillPath": "skills/supabase-postgres-best-practices/SKILL.md",
+      "computedHash": "3eb972c2d7c818e544e35cc33ea8d7147d4d78ae08142ef40037b0fbac7a2505"
+    },
+    "vercel-react-native-skills": {
+      "source": "vercel-labs/agent-skills",
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "sourceType": "github",
+      "skillPath": "skills/react-native-skills/SKILL.md",
+      "computedHash": "4c160f1f4e623b989cadb71f42a0813be574d172acf5e32a6411c87f3e28c05a"
+    }
+  }
+}

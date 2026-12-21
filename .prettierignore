@@ -1,0 +1,9 @@
+node_modules
+.expo
+dist
+design/maqueta
+design/capturas
+.claude
+
+CLAUDE.md
+DESIGN.md
