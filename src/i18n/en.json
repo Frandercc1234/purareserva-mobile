@@ -15,7 +15,9 @@
     "operadoresPie": "For operators",
     "registrarNegocio": "Register my business",
     "panelOperador": "Operator dashboard",
-    "lema": "Tour bookings in Guanacaste"
+    "lema": "Tour bookings in Guanacaste",
+    "reintentar": "Try again",
+    "cargando": "Loading"
   },
   "Reserva": {
     "titulo": "Your details",
@@ -57,7 +59,8 @@
     },
     "telefonoEjemplo": "+1 555 123 4567",
     "quitarUna": "Remove one guest",
-    "sumarUna": "Add one guest"
+    "sumarUna": "Add one guest",
+    "cantPersonas": "{n, plural, one {# person} other {# people}}"
   },
   "ReservaPagina": {
     "estados": {
@@ -106,5 +109,58 @@
   "Red": {
     "sinConexion": "No connection. Showing data saved on {fecha}.",
     "sinConexionCorto": "No connection"
+  },
+  "Tabs": {
+    "explorar": "Explore",
+    "reservas": "My bookings",
+    "asistente": "Assistant",
+    "operador": "Operator"
+  },
+  "Explorar": {
+    "titulo": "Tours in Guanacaste",
+    "deposito": "You pay a deposit online and the rest on site",
+    "buscar": "Search tours",
+    "buscarEjemplo": "Canopy, hot springs…",
+    "filtros": "Filters",
+    "filtrosActivos": "Filters ({n})",
+    "cantidad": "{n, plural, one {# tour} other {# tours}}",
+    "sinResultados": "No tours match those filters",
+    "error": "We could not load the tours."
+  },
+  "Filtros": {
+    "negocio": "Business",
+    "todos": "All",
+    "fecha": "Date with availability",
+    "cualquiera": "Any",
+    "precio": "Maximum price",
+    "duracion": "Duration",
+    "cerrar": "Close",
+    "aplicar": "Apply filters",
+    "quitar": "Clear filters",
+    "precioHasta": "Up to {monto}",
+    "duracionCorta": "Up to 2 h",
+    "duracionMedia": "2 to 4 h",
+    "duracionLarga": "More than 4 h"
+  },
+  "Tour": {
+    "precio": "Price",
+    "duracion": "Duration",
+    "deposito": "{pct}% deposit now; the rest on site.",
+    "cancelacion": "Refundable cancellation up to {horas, plural, =0 {the time of departure} one {# hour before departure} other {# hours before departure}}.",
+    "salidas": "Choose a departure",
+    "cupos": "{n, plural, one {# spot left} other {# spots left}}",
+    "elegida": "Selected",
+    "agotada": "Sold out",
+    "puntoEncuentro": "Meeting point",
+    "sinSalidas": "No departures with spots in the coming days",
+    "error": "We could not load the tour."
+  },
+  "Ajustes": {
+    "acceso": "Settings"
+  },
+  "Negocio": {
+    "tours": "Tours",
+    "sinTours": "This business has no tours yet",
+    "error": "We could not load the business."
   }
 }

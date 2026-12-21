@@ -55,10 +55,18 @@ export default function RootLayout() {
       }}
     >
       <StatusBar style="dark" />
-      <View className="flex-1">
+      <View className="flex-1 bg-hueso">
         <BannerSinConexion />
         <Stack screenOptions={{ contentStyle: { backgroundColor: '#F2EADB' } }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="negocio/[negocio]"
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="tour/[negocio]/[tour]"
+            options={{ headerShown: false }}
+          />
         </Stack>
       </View>
     </PersistQueryClientProvider>

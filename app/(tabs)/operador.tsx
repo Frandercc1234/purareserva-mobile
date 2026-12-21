@@ -1,10 +1,11 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { t } from '@/lib/i18n';
 
 export default function Pantalla() {
   return (
     <View style={styles.contenedor}>
       <Text accessibilityRole="header" style={styles.titulo}>
-        Operador
+        {t('Tabs.operador')}
       </Text>
       <Text>Pantalla pendiente de construir.</Text>
     </View>

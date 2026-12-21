@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test": "jest --config jest.config.js --testPathIgnorePatterns tests/integracion",
     "test:integracion": "jest --config jest.config.js tests/integracion --passWithNoTests",
-    "capturas:maqueta": "tsx scripts/capturas-maqueta.ts"
+    "capturas:maqueta": "tsx scripts/capturas-maqueta.ts",
+    "capturas:app": "tsx scripts/capturas-app.ts"
   },
   "dependencies": {
     "@expo-google-fonts/big-shoulders": "^0.4.1",

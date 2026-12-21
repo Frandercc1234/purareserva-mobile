@@ -34,7 +34,11 @@ export function BannerSinConexion() {
       : t('Red.sinConexionCorto');
 
   return (
-    <View style={{ paddingTop: top }} className="bg-hueso">
+    <View
+      style={{ paddingTop: top }}
+      className="bg-hueso px-md pb-sm"
+      testID="zona-banner"
+    >
       <Aviso variante="aviso" testID="banner-sin-conexion">
         {texto}
       </Aviso>

@@ -39,7 +39,7 @@ Los pares de contraste ya están calculados en DESIGN.md (sección Colors). No s
 
 ## Forma y espacio
 
-- Radio: `rounded-control` y `rounded-tarjeta`, 4 px. Solo `rounded-full` en el badge.
+- Radio: `rounded-control` y `rounded-tarjeta`, 4 px. Excepción: el badge usa `rounded-[14px]` (en una línea se ve igual que una píldora y en dos no queda pesado; el texto no tiene tope de tamaño).
 - Espacios: `sm` 8, `md` 16, `lg` 24, `xl` 48 (`p-md`, `gap-sm`, ...).
 - Bordes de 1 px. Única sombra: `0 1px 0 rgba(27, 20, 16, 0.08)` en tarjetas. Sin degradados, vidrio ni sombras difusas.
 - Objetivo táctil mínimo de 44 px (`min-h-[44px]`) con `hitSlop` en los botones.
@@ -58,3 +58,9 @@ Los pares de contraste ya están calculados en DESIGN.md (sección Colors). No s
 - **Interlineado de los títulos (excepción aprobada por Frander).** DESIGN.md usa interlineado 0,92 en display; acá 52/56 y 40/44 porque las tildes de las mayúsculas Big Shoulders se cortaban. El tamaño nuevo `subtitulo` (28/32) no existe en DESIGN.md: es el intermedio que usan los h2 y los nombres de tour en tarjetas. Cuando DESIGN.md y este archivo difieren manda DESIGN.md salvo estas excepciones aprobadas por Frander.
 - La skill `expo-native-ui` recomienda estilos en línea y dice que Tailwind no se usa. Aquí manda el plano (sección 4: NativeWind v4), así que los estilos van con clases. La excepción es la sombra de la tarjeta, que usa `boxShadow` en línea.
 - DESIGN.md pide voseo ("Pagás"). Los textos reales llegan con i18n en el paso 6; los componentes solo tienen textos por defecto neutros ("Reintentar", "Cargando").
+
+## Banner sin conexión y zona segura (paso 8)
+
+- `BannerSinConexion` va arriba de todo (`app/_layout.tsx`) con 16 px de margen a los lados y 8 px abajo (`px-md pb-sm`). El banner suma él solo la zona segura superior (`paddingTop = top`).
+- Las pantallas no repiten esa zona segura cuando el banner está visible: usan `useInsetSuperior()` (`src/hooks/useZonaSegura.ts`), que devuelve 0 sin conexión y `top` con conexión.
+- `useTextoGrande()` (misma ruta) detecta `fontScale >= 1,5`: ahí el precio y la duración de `TourCard` van en líneas separadas y el botón Reservar de `BarraReserva` ocupa todo el ancho.

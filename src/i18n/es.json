@@ -15,7 +15,9 @@
     "operadoresPie": "Para operadores",
     "registrarNegocio": "Registrar mi negocio",
     "panelOperador": "Panel del operador",
-    "lema": "Reservas de tours en Guanacaste"
+    "lema": "Reservas de tours en Guanacaste",
+    "reintentar": "Reintentar",
+    "cargando": "Cargando"
   },
   "Reserva": {
     "titulo": "Tus datos",
@@ -57,7 +59,8 @@
     },
     "telefonoEjemplo": "+1 555 123 4567",
     "quitarUna": "Quitar una persona",
-    "sumarUna": "Sumar una persona"
+    "sumarUna": "Sumar una persona",
+    "cantPersonas": "{n, plural, one {# persona} other {# personas}}"
   },
   "ReservaPagina": {
     "estados": {
@@ -106,5 +109,58 @@
   "Red": {
     "sinConexion": "Sin conexión. Mostrando datos guardados el {fecha}.",
     "sinConexionCorto": "Sin conexión"
+  },
+  "Tabs": {
+    "explorar": "Explorar",
+    "reservas": "Mis reservas",
+    "asistente": "Asistente",
+    "operador": "Operador"
+  },
+  "Explorar": {
+    "titulo": "Tours en Guanacaste",
+    "deposito": "Pagás un depósito en línea y el resto en el lugar",
+    "buscar": "Buscar tour",
+    "buscarEjemplo": "Canopy, termales…",
+    "filtros": "Filtros",
+    "filtrosActivos": "Filtros ({n})",
+    "cantidad": "{n, plural, one {# tour} other {# tours}}",
+    "sinResultados": "No hay tours con esos filtros",
+    "error": "No pudimos cargar los tours."
+  },
+  "Filtros": {
+    "negocio": "Negocio",
+    "todos": "Todos",
+    "fecha": "Fecha con cupo",
+    "cualquiera": "Cualquiera",
+    "precio": "Precio máximo",
+    "duracion": "Duración",
+    "cerrar": "Cerrar",
+    "aplicar": "Aplicar filtros",
+    "quitar": "Quitar filtros",
+    "precioHasta": "Hasta {monto}",
+    "duracionCorta": "Hasta 2 h",
+    "duracionMedia": "De 2 a 4 h",
+    "duracionLarga": "Más de 4 h"
+  },
+  "Tour": {
+    "precio": "Precio",
+    "duracion": "Duración",
+    "deposito": "Depósito del {pct} % ahora; el resto, en el lugar.",
+    "cancelacion": "Cancelación con reembolso hasta {horas, plural, =0 {el momento de la salida} one {# hora antes de la salida} other {# horas antes de la salida}}.",
+    "salidas": "Elegí una salida",
+    "cupos": "{n, plural, one {# cupo libre} other {# cupos libres}}",
+    "elegida": "Elegida",
+    "agotada": "Agotada",
+    "puntoEncuentro": "Punto de encuentro",
+    "sinSalidas": "No hay salidas con cupo en los próximos días",
+    "error": "No pudimos cargar el tour."
+  },
+  "Ajustes": {
+    "acceso": "Ajustes"
+  },
+  "Negocio": {
+    "tours": "Tours",
+    "sinTours": "Este negocio todavía no tiene tours",
+    "error": "No pudimos cargar el negocio."
   }
 }

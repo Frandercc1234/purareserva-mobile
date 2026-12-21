@@ -32,7 +32,7 @@ export function Badge({ texto, variante = 'neutro', testID }: Props) {
       accessible
       accessibilityLabel={texto}
       testID={testID}
-      className={`self-start rounded-full px-3 py-1 ${contenedor[variante]}`}
+      className={`self-start rounded-[14px] px-3 py-1 ${contenedor[variante]}`}
     >
       <Text className={`font-label text-etiqueta ${textoClase[variante]}`}>
         {texto}

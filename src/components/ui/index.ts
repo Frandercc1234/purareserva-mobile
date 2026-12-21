@@ -7,3 +7,5 @@ export { ErrorCarga } from './ErrorCarga';
 export { Tarjeta } from './Tarjeta';
 export { Vacio } from './Vacio';
 export { BannerSinConexion } from './BannerSinConexion';
+export { NoEncontrado } from './NoEncontrado';
+export { FilaVolver } from './FilaVolver';
