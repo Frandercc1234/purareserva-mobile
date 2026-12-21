@@ -5,11 +5,21 @@ import {
   HankenGrotesk_400Regular,
   HankenGrotesk_600SemiBold,
 } from '@expo-google-fonts/hanken-grotesk';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
+import { BannerSinConexion } from '@/components/ui';
+import { cargarIdioma } from '@/lib/i18n';
+import {
+  MAX_EDAD_CACHE,
+  persister,
+  queryClient,
+  VERSION_CACHE,
+} from '@/lib/query';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -20,19 +30,37 @@ export default function RootLayout() {
     HankenGrotesk_600SemiBold,
   });
 
+  const [idiomaListo, setIdiomaListo] = useState(false);
+
+  useEffect(() => {
+    cargarIdioma()
+      .catch(() => undefined)
+      .finally(() => setIdiomaListo(true));
+  }, []);
+
   useEffect(() => {
     // Si las fuentes fallan, la app abre igual con las del sistema.
-    if (cargadas || errorFuentes) SplashScreen.hideAsync();
-  }, [cargadas, errorFuentes]);
+    if ((cargadas || errorFuentes) && idiomaListo) SplashScreen.hideAsync();
+  }, [cargadas, errorFuentes, idiomaListo]);
 
-  if (!cargadas && !errorFuentes) return null;
+  if ((!cargadas && !errorFuentes) || !idiomaListo) return null;
 
   return (
-    <>
+    <PersistQueryClientProvider
+      client={queryClient}
+      persistOptions={{
+        persister,
+        maxAge: MAX_EDAD_CACHE,
+        buster: VERSION_CACHE,
+      }}
+    >
       <StatusBar style="dark" />
-      <Stack screenOptions={{ contentStyle: { backgroundColor: '#F2EADB' } }}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      </Stack>
-    </>
+      <View className="flex-1">
+        <BannerSinConexion />
+        <Stack screenOptions={{ contentStyle: { backgroundColor: '#F2EADB' } }}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        </Stack>
+      </View>
+    </PersistQueryClientProvider>
   );
 }

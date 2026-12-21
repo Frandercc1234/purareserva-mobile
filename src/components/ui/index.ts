@@ -6,3 +6,4 @@ export { Cargando } from './Cargando';
 export { ErrorCarga } from './ErrorCarga';
 export { Tarjeta } from './Tarjeta';
 export { Vacio } from './Vacio';
+export { BannerSinConexion } from './BannerSinConexion';

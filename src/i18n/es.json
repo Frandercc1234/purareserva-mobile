@@ -1,1 +1,110 @@
-{}
+{
+  "Comun": {
+    "nombreApp": "PuraReserva",
+    "idioma": "Idioma",
+    "es": "Español",
+    "en": "English",
+    "porPersona": "por persona",
+    "verTours": "Ver tours",
+    "volver": "Volver",
+    "whatsapp": "Consultar por WhatsApp",
+    "soyOperador": "Soy operador",
+    "iniciarSesion": "Iniciar sesión",
+    "inicio": "Ir al inicio",
+    "principal": "Principal",
+    "operadoresPie": "Para operadores",
+    "registrarNegocio": "Registrar mi negocio",
+    "panelOperador": "Panel del operador",
+    "lema": "Reservas de tours en Guanacaste"
+  },
+  "Reserva": {
+    "titulo": "Tus datos",
+    "nombre": "Nombre completo",
+    "email": "Correo electrónico",
+    "telefono": "Teléfono (con código de país)",
+    "personas": "Personas",
+    "personasAyuda": "Máximo {max}",
+    "total": "Total",
+    "depositoAhora": "Depósito a pagar ahora",
+    "saldo": "Saldo a pagar en el lugar",
+    "pagar": "Pagar depósito {monto}",
+    "pagarCorto": "Pagar depósito",
+    "elegirPrimero": "Elegí una salida para reservar",
+    "procesando": "Redirigiendo al pago…",
+    "errores": {
+      "salida_id": "Elegí una salida",
+      "nombre": "Ingresá tu nombre (mínimo 2 letras)",
+      "email": "Ingresá un correo válido",
+      "telefono": "Ingresá un teléfono válido (8 a 20 dígitos, con + opcional)",
+      "personas": "Elegí entre 1 y 50 personas",
+      "SIN_CUPO": "Ya no quedan suficientes cupos en esta salida",
+      "SALIDA_NO_DISPONIBLE": "Esta salida ya no está disponible",
+      "SALIDA_NO_EXISTE": "Esta salida no existe",
+      "STRIPE_ERROR": "No pudimos iniciar el pago. Intentá de nuevo en unos minutos.",
+      "VALIDACION": "Revisá los datos del formulario",
+      "DESCONOCIDO": "Algo salió mal. Intentá de nuevo.",
+      "SIN_CONEXION": "Sin conexión. Revisá tu internet e intentá de nuevo."
+    },
+    "reservar": "Reservar",
+    "depositoCorto": "Depósito a pagar",
+    "revisar": "Revisá: {campos}",
+    "camposLista": {
+      "salida_id": "salida",
+      "nombre": "nombre",
+      "email": "correo",
+      "telefono": "teléfono",
+      "personas": "personas"
+    },
+    "telefonoEjemplo": "+1 555 123 4567",
+    "quitarUna": "Quitar una persona",
+    "sumarUna": "Sumar una persona"
+  },
+  "ReservaPagina": {
+    "estados": {
+      "pendiente_pago": "Pendiente de pago",
+      "confirmada": "Confirmada",
+      "cancelada": "Cancelada",
+      "reembolsada": "Reembolsada",
+      "expirada": "Expirada"
+    },
+    "tour": "Tour",
+    "fecha": "Fecha y hora",
+    "personas": "Personas",
+    "total": "Total",
+    "deposito": "Depósito pagado",
+    "saldo": "Saldo a pagar en el lugar",
+    "punto": "Punto de encuentro",
+    "operador": "Operador",
+    "contacto": "Contacto del operador",
+    "cancelar": "Cancelar reserva",
+    "dialogoTitulo": "¿Cancelar tu reserva?",
+    "conReembolso": "Cancelás dentro del plazo: te reembolsamos el depósito de {monto} automáticamente.",
+    "sinReembolso": "El plazo para cancelar con reembolso era hasta {horas, plural, =0 {el momento de la salida} one {# hora antes de la salida} other {# horas antes de la salida}}. Si cancelás ahora, el depósito de {monto} no se reembolsa.",
+    "confirmarCancelar": "Sí, cancelar",
+    "volver": "No, volver",
+    "cancelando": "Cancelando…",
+    "okReembolso": "Reserva cancelada. Te reembolsamos el depósito; lo vas a ver en tu tarjeta en unos días.",
+    "okSinReembolso": "Reserva cancelada. El depósito no se reembolsa por estar fuera de plazo.",
+    "errores": {
+      "NO_CANCELABLE": "Esta reserva ya no se puede cancelar.",
+      "RESERVA_NO_EXISTE": "No encontramos la reserva.",
+      "STRIPE_ERROR": "No pudimos procesar el reembolso. Tu reserva sigue activa; intentá de nuevo en unos minutos.",
+      "DESCONOCIDO": "Algo salió mal. Intentá de nuevo.",
+      "SIN_CONEXION": "Sin conexión. Revisá tu internet e intentá de nuevo."
+    },
+    "notaCancelada": "Esta reserva está cancelada.",
+    "notaReembolsada": "Esta reserva fue cancelada y el depósito se reembolsó.",
+    "notaPendiente": "Estamos esperando la confirmación del pago.",
+    "notaExpirada": "Esta reserva venció sin completar el pago."
+  },
+  "NotFound": {
+    "codigo": "Error 404",
+    "titulo": "No encontramos esta página",
+    "texto": "Puede que el enlace esté mal escrito o que la página ya no exista.",
+    "irInicio": "Ir al inicio"
+  },
+  "Red": {
+    "sinConexion": "Sin conexión. Mostrando datos guardados el {fecha}.",
+    "sinConexionCorto": "Sin conexión"
+  }
+}

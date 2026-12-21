@@ -1,1 +1,110 @@
-{}
+{
+  "Comun": {
+    "nombreApp": "PuraReserva",
+    "idioma": "Language",
+    "es": "Español",
+    "en": "English",
+    "porPersona": "per person",
+    "verTours": "View tours",
+    "volver": "Back",
+    "whatsapp": "Ask on WhatsApp",
+    "soyOperador": "I run tours",
+    "iniciarSesion": "Log in",
+    "inicio": "Go to home",
+    "principal": "Main",
+    "operadoresPie": "For operators",
+    "registrarNegocio": "Register my business",
+    "panelOperador": "Operator dashboard",
+    "lema": "Tour bookings in Guanacaste"
+  },
+  "Reserva": {
+    "titulo": "Your details",
+    "nombre": "Full name",
+    "email": "Email",
+    "telefono": "Phone (with country code)",
+    "personas": "Guests",
+    "personasAyuda": "Maximum {max}",
+    "total": "Total",
+    "depositoAhora": "Deposit to pay now",
+    "saldo": "Balance to pay at the meeting point",
+    "pagar": "Pay deposit {monto}",
+    "pagarCorto": "Pay deposit",
+    "elegirPrimero": "Choose a departure to book",
+    "procesando": "Redirecting to payment…",
+    "errores": {
+      "salida_id": "Choose a departure",
+      "nombre": "Enter your name (at least 2 letters)",
+      "email": "Enter a valid email",
+      "telefono": "Enter a valid phone (8 to 20 digits, optional +)",
+      "personas": "Choose between 1 and 50 guests",
+      "SIN_CUPO": "There aren't enough spots left on this departure",
+      "SALIDA_NO_DISPONIBLE": "This departure is no longer available",
+      "SALIDA_NO_EXISTE": "This departure doesn't exist",
+      "STRIPE_ERROR": "We couldn't start the payment. Please try again in a few minutes.",
+      "VALIDACION": "Please check the form",
+      "DESCONOCIDO": "Something went wrong. Please try again.",
+      "SIN_CONEXION": "No connection. Check your internet and try again."
+    },
+    "reservar": "Book",
+    "depositoCorto": "Deposit due",
+    "revisar": "Check: {campos}",
+    "camposLista": {
+      "salida_id": "departure",
+      "nombre": "name",
+      "email": "email",
+      "telefono": "phone",
+      "personas": "guests"
+    },
+    "telefonoEjemplo": "+1 555 123 4567",
+    "quitarUna": "Remove one guest",
+    "sumarUna": "Add one guest"
+  },
+  "ReservaPagina": {
+    "estados": {
+      "pendiente_pago": "Awaiting payment",
+      "confirmada": "Confirmed",
+      "cancelada": "Cancelled",
+      "reembolsada": "Refunded",
+      "expirada": "Expired"
+    },
+    "tour": "Tour",
+    "fecha": "Date and time",
+    "personas": "Guests",
+    "total": "Total",
+    "deposito": "Deposit paid",
+    "saldo": "Balance to pay at the meeting point",
+    "punto": "Meeting point",
+    "operador": "Operator",
+    "contacto": "Operator contact",
+    "cancelar": "Cancel booking",
+    "dialogoTitulo": "Cancel your booking?",
+    "conReembolso": "You're cancelling within the deadline: we'll refund your {monto} deposit automatically.",
+    "sinReembolso": "The deadline for a refund was {horas, plural, =0 {the moment of departure} one {# hour before departure} other {# hours before departure}}. If you cancel now, your {monto} deposit is not refunded.",
+    "confirmarCancelar": "Yes, cancel",
+    "volver": "No, go back",
+    "cancelando": "Cancelling…",
+    "okReembolso": "Booking cancelled. We refunded your deposit; it should appear on your card in a few days.",
+    "okSinReembolso": "Booking cancelled. The deposit is not refunded because it's past the deadline.",
+    "errores": {
+      "NO_CANCELABLE": "This booking can no longer be cancelled.",
+      "RESERVA_NO_EXISTE": "We couldn't find the booking.",
+      "STRIPE_ERROR": "We couldn't process the refund. Your booking is still active; please try again in a few minutes.",
+      "DESCONOCIDO": "Something went wrong. Please try again.",
+      "SIN_CONEXION": "No connection. Check your internet and try again."
+    },
+    "notaCancelada": "This booking is cancelled.",
+    "notaReembolsada": "This booking was cancelled and the deposit was refunded.",
+    "notaPendiente": "We're waiting for the payment confirmation.",
+    "notaExpirada": "This booking expired without completing the payment."
+  },
+  "NotFound": {
+    "codigo": "Error 404",
+    "titulo": "We couldn't find this page",
+    "texto": "The link may be mistyped, or the page may no longer exist.",
+    "irInicio": "Go to home"
+  },
+  "Red": {
+    "sinConexion": "No connection. Showing data saved on {fecha}.",
+    "sinConexionCorto": "No connection"
+  }
+}
