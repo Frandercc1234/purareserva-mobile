@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=375, initial-scale=1" />
+    <title>Canopy en el Rincón · PuraReserva</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Big+Shoulders:wght@800&family=Hanken+Grotesk:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="maqueta.css" />
+  </head>
+  <body>
+    <div class="estado" aria-hidden="true" data-chrome>9:41</div>
+    <header class="encabezado">
+      <a class="volver" href="explorar.html" aria-label="Volver">‹ Volver</a>
+    </header>
+
+    <main>
+      <figure class="a-sangre">
+        <img
+          class="foto"
+          src="img/canopy.jpg"
+          alt="Tirolesa entre árboles del bosque tropical del Rincón de la Vieja"
+        />
+      </figure>
+
+      <section class="bloque-carbon sobre-carbon a-sangre" aria-labelledby="nombre">
+        <h1 id="nombre" class="titulo">Canopy en el Rincón</h1>
+        <p class="suave-oscuro etiqueta" style="margin-top: var(--sm)">Aventuras Rincón</p>
+        <p style="margin-top: var(--sm)">Tirolesa entre el bosque tropical.</p>
+        <dl style="margin-top: var(--md)">
+          <div class="dato-fila">
+            <dt class="suave-oscuro" data-nuevo="Tour.precio">Precio</dt>
+            <dd>US$65 <span class="normal">por persona</span></dd>
+          </div>
+          <div class="dato-fila">
+            <dt class="suave-oscuro" data-nuevo="Tour.duracion">Duración</dt>
+            <dd>2 h 30 min</dd>
+          </div>
+          <div class="dato-fila">
+            <dt class="suave-oscuro">Punto de encuentro</dt>
+            <dd>Entrada principal del parque</dd>
+          </div>
+        </dl>
+        <p class="suave-oscuro" style="margin-top: var(--sm)" data-nuevo="Tour.deposito">
+          Depósito del 30 % ahora; el resto, en el lugar.
+        </p>
+        <p class="suave-oscuro" data-nuevo="Tour.cancelacion">
+          Cancelación con reembolso hasta 24 horas antes de la salida.
+        </p>
+      </section>
+
+      <section class="seccion" aria-labelledby="salidas">
+        <h2 id="salidas" class="subtitulo" data-nuevo="Tour.salidas">Elegí una salida</h2>
+
+        <div class="salidas-dia" role="group" aria-labelledby="dia-22">
+          <h3 id="dia-22">martes, 22 de diciembre</h3>
+          <button type="button" class="salida" data-tour="canopy-rincon" data-fecha="2026-12-22" data-hora="08:00" data-libres="5" aria-pressed="false">
+            <span class="hora">8:00</span>
+            <span class="cupos"><span data-nuevo="Tour.cupos">5 cupos libres</span></span>
+          </button>
+          <button type="button" class="salida" data-tour="canopy-rincon" data-fecha="2026-12-22" data-hora="10:30" data-libres="10" aria-pressed="true">
+            <span class="hora">10:30</span>
+            <span class="cupos"><span data-nuevo="Tour.cupos">10 cupos libres</span> · <strong data-nuevo="Tour.elegida">Elegida</strong></span>
+          </button>
+          <button type="button" class="salida" data-tour="canopy-rincon" data-fecha="2026-12-22" data-hora="13:00" data-libres="0" disabled>
+            <span class="hora">13:00</span>
+            <span class="cupos" data-nuevo="Tour.agotada">Agotada</span>
+          </button>
+        </div>
+
+        <div class="salidas-dia" role="group" aria-labelledby="dia-23">
+          <h3 id="dia-23">miércoles, 23 de diciembre</h3>
+          <button type="button" class="salida" data-tour="canopy-rincon" data-fecha="2026-12-23" data-hora="08:00" data-libres="0" disabled>
+            <span class="hora">8:00</span>
+            <span class="cupos" data-nuevo="Tour.agotada">Agotada</span>
+          </button>
+          <button type="button" class="salida" data-tour="canopy-rincon" data-fecha="2026-12-23" data-hora="10:30" data-libres="3" aria-pressed="false">
+            <span class="hora">10:30</span>
+            <span class="cupos"><span data-nuevo="Tour.cupos">3 cupos libres</span></span>
+          </button>
+          <button type="button" class="salida" data-tour="canopy-rincon" data-fecha="2026-12-23" data-hora="13:00" data-libres="12" aria-pressed="false">
+            <span class="hora">13:00</span>
+            <span class="cupos"><span data-nuevo="Tour.cupos">12 cupos libres</span></span>
+          </button>
+        </div>
+      </section>
+
+      <section class="seccion" aria-labelledby="personas">
+        <h2 id="personas" class="etiqueta">Personas</h2>
+        <div class="contador" style="margin-top: 0.25rem">
+          <button type="button" aria-label="Quitar una persona">−</button>
+          <output aria-live="polite">2</output>
+          <button type="button" aria-label="Sumar una persona">+</button>
+        </div>
+        <p class="campo-ayuda">Máximo 10</p>
+      </section>
+    </main>
+
+    <div class="barra-inferior barra-reserva-fija" data-fijo>
+      <div class="barra-reserva">
+        <dl>
+          <dt>Total</dt>
+          <dd>US$130</dd>
+          <dt>Depósito a pagar</dt>
+          <dd>US$39</dd>
+        </dl>
+        <a class="boton boton-primario" href="reservar.html" role="button">Reservar</a>
+      </div>
+    </div>
+  </body>
+</html>

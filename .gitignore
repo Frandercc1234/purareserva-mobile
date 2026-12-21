@@ -50,3 +50,7 @@ test-results/
 # variables de entorno locales
 .env
 .env.local
+
+# capturas de página completa de la maqueta (solo se versiona 02-tour-completa)
+design/capturas/maqueta/*-completa.png
+!design/capturas/maqueta/02-tour-completa.png

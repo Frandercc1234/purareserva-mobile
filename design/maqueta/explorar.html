@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=375, initial-scale=1" />
+    <title>Explorar · PuraReserva</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Big+Shoulders:wght@800&family=Hanken+Grotesk:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="maqueta.css" />
+  </head>
+  <body>
+    <div class="estado" aria-hidden="true" data-chrome>9:41</div>
+    <header class="encabezado encabezado-fin">
+      <a class="enlace-ajustes" href="#" data-nuevo="Ajustes.acceso">Ajustes</a>
+    </header>
+    <main>
+      <h1 class="titulo" data-nuevo="Explorar.titulo">Tours en Guanacaste</h1>
+      <p class="suave" style="margin-top: var(--sm)" data-nuevo="Explorar.deposito">
+        Pagás un depósito en línea y el resto en el lugar
+      </p>
+
+      <form class="seccion buscador" role="search" onsubmit="return false">
+        <div class="campo">
+          <label for="buscar" class="solo-lector" data-nuevo="Explorar.buscar">Buscar tour</label>
+          <input id="buscar" type="text" placeholder="Canopy, termales…" data-nuevo="Explorar.buscarEjemplo" />
+        </div>
+        <button type="button" class="boton" id="abrir-filtros" aria-haspopup="dialog" aria-expanded="false" data-nuevo="Explorar.filtros">Filtros</button>
+      </form>
+
+      <section class="seccion" style="margin-top: var(--md)" aria-labelledby="lista">
+        <p id="lista" class="etiqueta suave" style="margin-bottom: var(--sm)" data-nuevo="Explorar.cantidad">4 tours</p>
+        <ul class="pila">
+          <li>
+            <a class="tarjeta" href="tour.html" aria-label="Canopy en el Rincón, Aventuras Rincón, US$65 por persona, 2 h 30 min">
+              <img class="foto" src="img/canopy.jpg" alt="Tirolesa entre árboles del bosque tropical del Rincón de la Vieja" />
+              <div class="tarjeta-cuerpo">
+                <h2 class="subtitulo tour-nombre">Canopy en el Rincón</h2>
+                <p class="suave etiqueta">Aventuras Rincón</p>
+                <p class="precio"><span>US$65 <span class="suave normal">por persona</span></span><span class="sep"> · </span><span class="duracion">2 h 30 min</span></p>
+              </div>
+            </a>
+          </li>
+          <li>
+            <a class="tarjeta" href="tour.html" aria-label="Aguas termales y barro, Aventuras Rincón, US$45 por persona, 3 h">
+              <img class="foto" src="img/termales.jpg" alt="Aguas termales volcánicas en el Rincón de la Vieja" />
+              <div class="tarjeta-cuerpo">
+                <h2 class="subtitulo tour-nombre">Aguas termales y barro</h2>
+                <p class="suave etiqueta">Aventuras Rincón</p>
+                <p class="precio"><span>US$45 <span class="suave normal">por persona</span></span><span class="sep"> · </span><span class="duracion">3 h</span></p>
+              </div>
+            </a>
+          </li>
+          <li>
+            <a class="tarjeta" href="tour.html" aria-label="Catamarán al atardecer, Mar y Sol Tamarindo, US$85 por persona, 3 h">
+              <img class="foto" src="img/catamaran.jpg" alt="Catamarán navegando la costa de Tamarindo al atardecer" />
+              <div class="tarjeta-cuerpo">
+                <h2 class="subtitulo tour-nombre">Catamarán al atardecer</h2>
+                <p class="suave etiqueta">Mar y Sol Tamarindo</p>
+                <p class="precio"><span>US$85 <span class="suave normal">por persona</span></span><span class="sep"> · </span><span class="duracion">3 h</span></p>
+              </div>
+            </a>
+          </li>
+          <li>
+            <a class="tarjeta" href="tour.html" aria-label="Snorkel en la bahía, Mar y Sol Tamarindo, US$55 por persona, 2 h">
+              <img class="foto" src="img/snorkel.jpg" alt="Snorkel en la bahía de Tamarindo" />
+              <div class="tarjeta-cuerpo">
+                <h2 class="subtitulo tour-nombre">Snorkel en la bahía</h2>
+                <p class="suave etiqueta">Mar y Sol Tamarindo</p>
+                <p class="precio"><span>US$55 <span class="suave normal">por persona</span></span><span class="sep"> · </span><span class="duracion">2 h</span></p>
+              </div>
+            </a>
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <div class="barra-inferior" data-fijo>
+      <nav class="pestanas" role="tablist" aria-label="Principal">
+        <a role="tab" href="explorar.html" aria-selected="true" data-nuevo="Tabs.explorar">Explorar</a>
+        <a role="tab" href="mis-reservas.html" aria-selected="false" data-nuevo="Tabs.reservas">Mis reservas</a>
+        <a role="tab" href="asistente.html" aria-selected="false" data-nuevo="Tabs.asistente">Asistente</a>
+        <a role="tab" href="operador.html" aria-selected="false" data-nuevo="Tabs.operador">Operador</a>
+      </nav>
+    </div>
+
+    <!-- Hoja inferior con los 4 filtros. Se abre con el botón Filtros. -->
+    <div class="hoja-fondo" id="hoja-fondo" hidden></div>
+    <section class="hoja" id="hoja" role="dialog" aria-modal="true" aria-labelledby="hoja-titulo" hidden>
+      <div class="hoja-cabecera">
+        <h2 id="hoja-titulo" class="subtitulo" data-nuevo="Explorar.filtros">Filtros</h2>
+        <button type="button" class="boton" id="cerrar-filtros" data-nuevo="Filtros.cerrar">Cerrar</button>
+      </div>
+      <div class="campo">
+        <label for="f-negocio" class="etiqueta" data-nuevo="Filtros.negocio">Negocio</label>
+        <select id="f-negocio">
+          <option data-nuevo="Filtros.todos">Todos</option>
+          <option>Aventuras Rincón</option>
+          <option>Mar y Sol Tamarindo</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="f-fecha" class="etiqueta" data-nuevo="Filtros.fecha">Fecha con cupo</label>
+        <select id="f-fecha">
+          <option data-nuevo="Filtros.cualquiera">Cualquiera</option>
+          <option>martes, 22 de diciembre</option>
+          <option>miércoles, 23 de diciembre</option>
+          <option>jueves, 24 de diciembre</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="f-precio" class="etiqueta" data-nuevo="Filtros.precio">Precio máximo</label>
+        <select id="f-precio">
+          <option data-nuevo="Filtros.cualquiera">Cualquiera</option>
+          <option data-nuevo="Filtros.precioHasta">Hasta US$50</option>
+          <option data-nuevo="Filtros.precioHasta">Hasta US$75</option>
+          <option data-nuevo="Filtros.precioHasta">Hasta US$100</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="f-duracion" class="etiqueta" data-nuevo="Filtros.duracion">Duración</label>
+        <select id="f-duracion">
+          <option data-nuevo="Filtros.cualquiera">Cualquiera</option>
+          <option data-nuevo="Filtros.duracionCorta">Hasta 2 h</option>
+          <option data-nuevo="Filtros.duracionMedia">De 2 a 4 h</option>
+          <option data-nuevo="Filtros.duracionLarga">Más de 4 h</option>
+        </select>
+      </div>
+      <div class="hoja-acciones">
+        <button type="button" class="boton boton-primario boton-bloque" id="aplicar-filtros" data-nuevo="Filtros.aplicar">Aplicar filtros</button>
+        <button type="button" class="boton boton-bloque" data-nuevo="Filtros.quitar">Quitar filtros</button>
+      </div>
+    </section>
+
+    <script>
+      (function () {
+        var fondo = document.getElementById('hoja-fondo');
+        var hoja = document.getElementById('hoja');
+        var abrir = document.getElementById('abrir-filtros');
+        function mostrar(si) {
+          fondo.hidden = !si;
+          hoja.hidden = !si;
+          abrir.setAttribute('aria-expanded', String(si));
+        }
+        abrir.addEventListener('click', function () { mostrar(true); });
+        fondo.addEventListener('click', function () { mostrar(false); });
+        document.getElementById('cerrar-filtros').addEventListener('click', function () { mostrar(false); });
+        document.getElementById('aplicar-filtros').addEventListener('click', function () { mostrar(false); });
+      })();
+    </script>
+  </body>
+</html>

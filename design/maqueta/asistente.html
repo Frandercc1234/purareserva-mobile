@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=375, initial-scale=1" />
+    <title>Asistente · PuraReserva</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Big+Shoulders:wght@800&family=Hanken+Grotesk:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="maqueta.css" />
+  </head>
+  <body>
+    <div class="estado" aria-hidden="true" data-chrome>9:41</div>
+    <main>
+      <h1 class="titulo" data-nuevo="Tabs.asistente">Asistente</h1>
+
+      <div class="seccion mensajes chat" role="log" aria-label="Conversación">
+        <p class="burbuja" data-nuevo="Asistente.saludo">
+          Hola, soy el asistente de PuraReserva. Preguntame por tours, horarios y cómo llegar.
+        </p>
+        <p class="burbuja burbuja-usuario" data-nuevo="Asistente.sugerencia1">¿Qué tours hay mañana?</p>
+        <p class="burbuja" data-ejemplo>Mañana hay salidas con cupo en este tour:</p>
+
+        <article class="tarjeta tarjeta-compacta" aria-label="Canopy en el Rincón, Aventuras Rincón, US$65 por persona, 2 h 30 min">
+          <img
+            class="foto"
+            src="img/canopy.jpg"
+            alt="Tirolesa entre árboles del bosque tropical del Rincón de la Vieja"
+          />
+          <div>
+            <h2 class="subtitulo tour-nombre">Canopy en el Rincón</h2>
+            <p class="suave etiqueta">Aventuras Rincón</p>
+            <p class="precio precio-apilado"><span>US$65 <span class="suave normal">por persona</span></span><span class="sep"> · </span><span class="duracion">2 h 30 min</span></p>
+            <a class="boton boton-bloque" href="tour.html" role="button" aria-label="Reservar Canopy en el Rincón">Reservar</a>
+          </div>
+        </article>
+
+        <div class="sugerencias" role="group" aria-label="Sugerencias" data-nuevo="Asistente.sugerencias">
+          <button type="button" class="chip" data-nuevo="Asistente.sugerencia2">¿Cómo llego a Tamarindo?</button>
+        </div>
+      </div>
+    </main>
+
+    <div class="barra-inferior" data-fijo>
+      <form class="redactor" onsubmit="return false">
+        <label for="mensaje" class="solo-lector" data-nuevo="Asistente.mensaje">Mensaje</label>
+        <input id="mensaje" type="text" placeholder="Escribí tu pregunta" data-nuevo="Asistente.placeholder" />
+        <button type="submit" class="boton boton-primario" data-nuevo="Asistente.enviar">Enviar</button>
+      </form>
+      <nav class="pestanas" role="tablist" aria-label="Principal">
+        <a role="tab" href="explorar.html" aria-selected="false" data-nuevo="Tabs.explorar">Explorar</a>
+        <a role="tab" href="mis-reservas.html" aria-selected="false" data-nuevo="Tabs.reservas">Mis reservas</a>
+        <a role="tab" href="asistente.html" aria-selected="true" data-nuevo="Tabs.asistente">Asistente</a>
+        <a role="tab" href="operador.html" aria-selected="false" data-nuevo="Tabs.operador">Operador</a>
+      </nav>
+    </div>
+  </body>
+</html>

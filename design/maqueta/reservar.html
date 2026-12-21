@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=375, initial-scale=1" />
+    <title>Reservar · PuraReserva</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Big+Shoulders:wght@800&family=Hanken+Grotesk:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="maqueta.css" />
+  </head>
+  <body>
+    <div class="estado" aria-hidden="true" data-chrome>9:41</div>
+    <header class="encabezado">
+      <a class="volver" href="tour.html" aria-label="Volver">‹ Volver</a>
+    </header>
+
+    <main>
+      <h1 class="titulo">Tus datos</h1>
+
+      <section class="tarjeta seccion" aria-labelledby="resumen">
+        <div class="tarjeta-cuerpo">
+          <h2 id="resumen" class="subtitulo tour-nombre">Canopy en el Rincón</h2>
+          <p class="suave etiqueta">Aventuras Rincón</p>
+          <dl style="margin-top: var(--sm)">
+            <div class="dato-fila">
+              <dt>Fecha y hora</dt>
+              <dd>mar, 22 dic, 10:30</dd>
+            </div>
+            <div class="dato-fila">
+              <dt>Personas</dt>
+              <dd data-nuevo="Reserva.cantPersonas">2 personas</dd>
+            </div>
+            <div class="dato-fila">
+              <dt>Total</dt>
+              <dd>US$130</dd>
+            </div>
+            <div class="dato-fila">
+              <dt>Depósito a pagar ahora</dt>
+              <dd>US$39</dd>
+            </div>
+            <div class="dato-fila">
+              <dt>Saldo a pagar en el lugar</dt>
+              <dd>US$91</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <form class="seccion pila" onsubmit="return false">
+        <div class="campo">
+          <label for="nombre" class="etiqueta">Nombre completo</label>
+          <input id="nombre" type="text" autocomplete="name" value="Laura Jiménez" />
+        </div>
+        <div class="campo">
+          <label for="email" class="etiqueta">Correo electrónico</label>
+          <input id="email" type="email" autocomplete="email" value="laura@example.com" />
+        </div>
+        <div class="campo">
+          <label for="telefono" class="etiqueta">Teléfono (con código de país)</label>
+          <input id="telefono" type="tel" autocomplete="tel" placeholder="+1 555 123 4567" value="+1 555 123 4567" />
+        </div>
+        <div class="campo">
+          <span class="etiqueta" id="personas-etiqueta">Personas</span>
+          <div class="contador" role="group" aria-labelledby="personas-etiqueta">
+            <button type="button" aria-label="Quitar una persona">−</button>
+            <output aria-live="polite">2</output>
+            <button type="button" aria-label="Sumar una persona">+</button>
+          </div>
+          <p class="campo-ayuda">Máximo 10</p>
+        </div>
+        <fieldset class="campo">
+          <legend class="etiqueta">Idioma</legend>
+          <div class="segmentos">
+            <button type="button" aria-pressed="true">Español</button>
+            <button type="button" aria-pressed="false">English</button>
+          </div>
+        </fieldset>
+
+        <aside class="aviso" role="note" aria-label="Modo de prueba" data-nuevo="Reserva.avisoPrueba">
+          <p>
+            <strong>Modo de prueba:</strong> no se cobra dinero real. En la página de pago usá la
+            tarjeta 4242 4242 4242 4242, cualquier fecha futura y cualquier CVC.
+          </p>
+        </aside>
+      </form>
+    </main>
+
+    <div class="barra-inferior" data-fijo>
+      <div class="barra-reserva">
+        <button type="submit" class="boton boton-primario boton-bloque">Pagar depósito US$39</button>
+      </div>
+    </div>
+  </body>
+</html>

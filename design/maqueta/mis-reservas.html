@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=375, initial-scale=1" />
+    <title>Mis reservas · PuraReserva</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Big+Shoulders:wght@800&family=Hanken+Grotesk:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="maqueta.css" />
+  </head>
+  <body>
+    <!-- Banner arriba de todo, como app/_layout.tsx: la zona segura la pone el banner y la pantalla no la repite. -->
+    <div class="banner-red">
+      <div class="estado" aria-hidden="true" data-chrome>9:41</div>
+      <aside class="aviso" role="alert" aria-label="Sin conexión">
+        <p>Sin conexión. Mostrando datos guardados el lunes, 21 de diciembre de 2026, 9:41.</p>
+      </aside>
+    </div>
+    <main style="padding-top: var(--md)">
+      <h1 class="titulo" data-nuevo="Tabs.reservas">Mis reservas</h1>
+
+      <ul class="seccion pila">
+        <li>
+          <a
+            class="tarjeta"
+            href="mis-reservas.html"
+            aria-label="Confirmada. Canopy en el Rincón, Aventuras Rincón, miércoles 23 de diciembre, 8:00, 2 personas"
+          >
+            <div class="tarjeta-cuerpo">
+              <div class="reserva-cabecera">
+                <span class="insignia insignia-exito">Confirmada</span>
+                <span class="etiqueta suave">mié, 23 dic, 8:00</span>
+              </div>
+              <h2 class="subtitulo tour-nombre">Canopy en el Rincón</h2>
+              <p class="suave etiqueta">Aventuras Rincón</p>
+              <dl style="margin-top: var(--sm)">
+                <div class="dato-fila">
+                  <dt>Personas</dt>
+                  <dd data-nuevo="Reserva.cantPersonas">2 personas</dd>
+                </div>
+                <div class="dato-fila">
+                  <dt>Total</dt>
+                  <dd>US$130</dd>
+                </div>
+                <div class="dato-fila">
+                  <dt>Depósito pagado</dt>
+                  <dd>US$39</dd>
+                </div>
+              </dl>
+            </div>
+          </a>
+        </li>
+        <li>
+          <a
+            class="tarjeta"
+            href="mis-reservas.html"
+            aria-label="Pendiente de pago. Catamarán al atardecer, Mar y Sol Tamarindo, jueves 24 de diciembre, 16:30, 3 personas"
+          >
+            <div class="tarjeta-cuerpo">
+              <div class="reserva-cabecera">
+                <span class="insignia insignia-aviso">Pendiente de pago</span>
+                <span class="etiqueta suave">jue, 24 dic, 16:30</span>
+              </div>
+              <h2 class="subtitulo tour-nombre">Catamarán al atardecer</h2>
+              <p class="suave etiqueta">Mar y Sol Tamarindo</p>
+              <dl style="margin-top: var(--sm)">
+                <div class="dato-fila">
+                  <dt>Personas</dt>
+                  <dd data-nuevo="Reserva.cantPersonas">3 personas</dd>
+                </div>
+                <div class="dato-fila">
+                  <dt>Total</dt>
+                  <dd>US$255</dd>
+                </div>
+                <div class="dato-fila">
+                  <dt>Depósito a pagar</dt>
+                  <dd>US$63,75</dd>
+                </div>
+              </dl>
+              <p class="suave" style="margin-top: var(--sm)">Estamos esperando la confirmación del pago.</p>
+            </div>
+          </a>
+        </li>
+      </ul>
+    </main>
+
+    <div class="barra-inferior" data-fijo>
+      <nav class="pestanas" role="tablist" aria-label="Principal">
+        <a role="tab" href="explorar.html" aria-selected="false" data-nuevo="Tabs.explorar">Explorar</a>
+        <a role="tab" href="mis-reservas.html" aria-selected="true" data-nuevo="Tabs.reservas">Mis reservas</a>
+        <a role="tab" href="asistente.html" aria-selected="false" data-nuevo="Tabs.asistente">Asistente</a>
+        <a role="tab" href="operador.html" aria-selected="false" data-nuevo="Tabs.operador">Operador</a>
+      </nav>
+    </div>
+  </body>
+</html>

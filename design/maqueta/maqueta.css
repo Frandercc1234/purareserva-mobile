@@ -1,0 +1,921 @@
+/*
+ * Maqueta de PuraReserva Mobile (paso 7). Tokens de design/tokens.md y tailwind.config.js.
+ * Medidas tipográficas y verticales en rem para simular el texto dinámico (el script de
+ * capturas sube la raíz al 200 %). Márgenes laterales y zona segura en px, como en el teléfono.
+ */
+:root {
+  --carbon: #1b1410;
+  --lena: #2a2019;
+  --hueso: #f2eadb;
+  --superficie: #fbf8f1;
+  --brasa: #e8622a;
+  --brasa-hover: #ea723f;
+  --cuero: #c98e52;
+  --texto-suave: #564a3f;
+  --borde-control: #8c7f6b;
+  --borde: #d8cbb4;
+  --hueso-suave: #b6ac9c;
+  --exito: #426d48;
+  --aviso: #8a5822;
+  --error: #b43629;
+
+  --radio: 4px;
+  --sm: 0.5rem;
+  --md: 1rem;
+  --lg: 1.5rem;
+  --xl: 3rem;
+  --margen: 16px;
+
+  /* Zona segura del iPhone (px: no escala con el texto). */
+  --safe-top: 47px;
+  --safe-bottom: 34px;
+
+  /* Topes del texto dinámico: a 200 % de texto, los títulos llegan a 1,5x y las pestañas a 1,2x. */
+  --tope-titulo: 1;
+  --tope-tab: 1;
+
+  --f-display: 'Big Shoulders', 'Arial Narrow', sans-serif;
+  --f-body: 'Hanken Grotesk', system-ui, sans-serif;
+  --sombra-tarjeta: 0 1px 0 rgb(27 20 16 / 0.08);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  width: 375px;
+  min-height: 812px;
+  display: flex;
+  flex-direction: column;
+  background: var(--hueso);
+  color: var(--carbon);
+  font-family: var(--f-body);
+  font-size: 1rem;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+main {
+  flex: 1;
+  padding: var(--sm) var(--margen) var(--lg);
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--carbon);
+  outline-offset: 2px;
+}
+
+.sobre-carbon :focus-visible {
+  outline-color: var(--hueso);
+}
+
+/* ---------- Tipografía ---------- */
+.titulo,
+.subtitulo {
+  font-family: var(--f-display);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+/* Interlineado 44/40 y 32/28: con 0,98 y 1 se cortaban las tildes de las mayúsculas Big Shoulders. */
+.titulo {
+  font-size: calc(2.5rem * var(--tope-titulo));
+  line-height: calc(2.75rem * var(--tope-titulo));
+  letter-spacing: 0.01em;
+}
+
+/* Tamaño intermedio para h2 y nombre en tarjeta (token `subtitulo`, ver tokens.md). */
+.subtitulo {
+  font-size: calc(1.75rem * var(--tope-titulo));
+  line-height: calc(2rem * var(--tope-titulo));
+  letter-spacing: 0.01em;
+}
+
+/* 8 px entre la etiqueta superior y el título. */
+.etiqueta + .titulo {
+  margin-top: var(--sm);
+}
+
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.etiqueta {
+  font-size: 0.875rem;
+  line-height: 1.43;
+  font-weight: 600;
+}
+
+.suave {
+  color: var(--texto-suave);
+}
+
+.chat {
+  font-size: 0.9375rem;
+  line-height: 1.4667;
+}
+
+/* ---------- Zona segura y cromo del teléfono ---------- */
+.estado {
+  height: var(--safe-top);
+  padding: 0 28px 6px;
+  display: flex;
+  align-items: flex-end;
+  font-family: var(--f-body);
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 20px;
+  background: var(--hueso);
+}
+
+.barra-inferior {
+  position: sticky;
+  bottom: 0;
+  background: var(--hueso);
+  border-top: 1px solid var(--borde);
+  padding-bottom: var(--safe-bottom);
+}
+
+.barra-inferior::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  width: 134px;
+  height: 5px;
+  margin-left: -67px;
+  border-radius: 3px;
+  background: var(--carbon);
+}
+
+.encabezado {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 var(--margen);
+  background: var(--hueso);
+}
+
+.volver {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  min-width: 44px;
+  padding-right: var(--md);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* ---------- Pestañas ---------- */
+.pestanas {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.pestanas a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  min-width: 0;
+  padding: 0.25rem 2px;
+  border-top: 3px solid transparent;
+  text-align: center;
+  font-size: calc(0.875rem * var(--tope-tab));
+  line-height: 1.2;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.pestanas a[aria-selected='true'] {
+  border-top-color: var(--carbon);
+  color: var(--carbon);
+}
+
+/* ---------- Botones ---------- */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  min-width: 44px;
+  padding: 0.5rem 1.25rem;
+  border: 1px solid var(--carbon);
+  border-radius: var(--radio);
+  background: var(--superficie);
+  color: var(--carbon);
+  font-size: 0.875rem;
+  line-height: 1.43;
+  font-weight: 600;
+  text-align: center;
+}
+
+.boton-primario {
+  background: var(--brasa);
+  border-color: var(--brasa);
+  color: var(--carbon);
+}
+
+.boton-sobre-oscuro {
+  background: transparent;
+  border-color: var(--hueso);
+  color: var(--hueso);
+}
+
+.boton:disabled,
+.boton[aria-disabled='true'] {
+  background: transparent;
+  border-color: var(--borde-control);
+  color: var(--texto-suave);
+  cursor: not-allowed;
+}
+
+.boton-bloque {
+  display: flex;
+  width: 100%;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sm);
+}
+
+/* ---------- Tarjetas y avisos ---------- */
+.tarjeta {
+  display: block;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.tarjeta-cuerpo {
+  padding: var(--md);
+}
+
+.foto {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: var(--borde);
+}
+
+.aviso {
+  display: block;
+  padding: var(--md);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-left: 4px solid var(--aviso);
+  border-radius: var(--radio);
+}
+
+.aviso .etiqueta {
+  display: block;
+}
+
+.insignia {
+  display: inline-block;
+  padding: 0.125rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  line-height: 1.43;
+  font-weight: 600;
+  color: #fff;
+}
+
+.insignia-exito {
+  background: var(--exito);
+}
+
+.insignia-aviso {
+  background: var(--aviso);
+}
+
+/* ---------- Campos ---------- */
+.campo {
+  display: block;
+}
+
+.campo > label,
+.campo > .etiqueta {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.campo input,
+.campo select {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 12px;
+  background: var(--superficie);
+  border: 1px solid var(--borde-control);
+  border-radius: var(--radio);
+  font-size: 1rem;
+}
+
+.campo input::placeholder {
+  color: var(--texto-suave);
+  opacity: 1;
+}
+
+.campo-ayuda {
+  margin-top: 0.25rem;
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+  line-height: 1.43;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+legend {
+  padding: 0;
+  margin-bottom: 0.25rem;
+}
+
+.segmentos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.segmentos button {
+  min-height: 2.75rem;
+  padding: 0.25rem 0.5rem;
+  background: var(--superficie);
+  border: 1px solid var(--borde-control);
+  font-weight: 600;
+  font-size: 0.875rem;
+  line-height: 1.43;
+}
+
+.segmentos button:first-child {
+  border-radius: var(--radio) 0 0 var(--radio);
+}
+
+.segmentos button:last-child {
+  border-radius: 0 var(--radio) var(--radio) 0;
+  border-left: 0;
+}
+
+.segmentos button[aria-pressed='true'] {
+  background: var(--carbon);
+  border-color: var(--carbon);
+  color: var(--hueso);
+}
+
+.contador {
+  display: flex;
+  align-items: center;
+  gap: var(--sm);
+}
+
+.contador button {
+  /* Cuadrado a cualquier tamaño de texto: mismo ancho y alto, 44 px o más. */
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  background: var(--superficie);
+  border: 1px solid var(--borde-control);
+  border-radius: var(--radio);
+  font-size: 1.25rem;
+  line-height: 1;
+  font-weight: 600;
+}
+
+.contador output {
+  min-width: 2.5rem;
+  text-align: center;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+/* ---------- Pantallas ---------- */
+.seccion {
+  margin-top: var(--lg);
+}
+
+.seccion > h2 {
+  margin-bottom: var(--sm);
+}
+
+.pila > * + * {
+  margin-top: var(--md);
+}
+
+.pila-sm > * + * {
+  margin-top: var(--sm);
+}
+
+.datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem var(--md);
+}
+
+.dato-fila {
+  display: flex;
+  flex-wrap: wrap;
+  /* Etiqueta a la izquierda y valor a la derecha. Si el valor no entra y baja de línea,
+     queda solo en su línea y space-between lo deja a la izquierda. */
+  justify-content: space-between;
+  gap: 0 var(--md);
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--borde);
+}
+
+.dato-fila:first-child {
+  border-top: 0;
+}
+
+.dato-fila dd {
+  font-weight: 600;
+}
+
+/* Tour: foto a sangre y bloque carbón */
+.a-sangre {
+  margin: 0 calc(var(--margen) * -1);
+}
+
+.bloque-carbon {
+  background: var(--carbon);
+  color: var(--hueso);
+  padding: var(--lg) var(--margen);
+}
+
+.bloque-carbon .suave-oscuro {
+  color: var(--hueso-suave);
+}
+
+.bloque-carbon .dato-fila {
+  border-top-color: var(--lena);
+}
+
+.salidas-dia + .salidas-dia {
+  margin-top: var(--md);
+}
+
+.salidas-dia h3 {
+  margin-bottom: var(--sm);
+  font-size: 1rem;
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+.salida {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem var(--md);
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: var(--sm);
+  padding: 0.5rem 0.75rem;
+  background: var(--superficie);
+  border: 1px solid var(--borde-control);
+  border-radius: var(--radio);
+  text-align: left;
+}
+
+.salida .hora {
+  font-weight: 600;
+}
+
+.salida .cupos {
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+  line-height: 1.43;
+}
+
+.salida[aria-pressed='true'] {
+  background: var(--carbon);
+  border: 2px solid var(--carbon);
+  color: var(--hueso);
+}
+
+.salida[aria-pressed='true'] .cupos {
+  color: var(--hueso-suave);
+}
+
+.salida:disabled {
+  background: var(--hueso);
+  border-color: var(--borde);
+  color: var(--texto-suave);
+  cursor: not-allowed;
+}
+
+.barra-reserva {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sm) var(--md);
+  padding: 0.75rem var(--margen);
+}
+
+.barra-reserva dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0 var(--sm);
+  font-size: 0.875rem;
+  line-height: 1.43;
+}
+
+.barra-reserva dt {
+  color: var(--texto-suave);
+}
+
+.barra-reserva dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* Tarjeta de tour (Explorar y asistente) */
+.tour-nombre {
+  margin-bottom: 0.25rem;
+}
+
+.precio {
+  font-weight: 600;
+}
+
+/* Reservas */
+.reserva-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sm);
+  margin-bottom: var(--sm);
+}
+
+/* Chat */
+.mensajes > * + * {
+  margin-top: var(--sm);
+}
+
+.burbuja {
+  max-width: 92%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--superficie);
+}
+
+.burbuja-usuario {
+  margin-left: auto;
+  background: var(--borde);
+  border-color: var(--borde-control);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.75rem;
+  background: var(--superficie);
+  border: 1px solid var(--borde-control);
+  border-radius: var(--radio);
+  font-size: 0.875rem;
+  line-height: 1.43;
+  font-weight: 600;
+}
+
+.redactor {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sm);
+  padding: 0.5rem var(--margen) 0.75rem;
+}
+
+.redactor input {
+  flex: 1 1 10rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0 12px;
+  background: var(--superficie);
+  border: 1px solid var(--borde-control);
+  border-radius: var(--radio);
+  font-size: 0.9375rem;
+}
+
+.redactor input::placeholder {
+  color: var(--texto-suave);
+  opacity: 1;
+}
+
+.sugerencias {
+  margin-top: var(--md);
+}
+
+/* Operador */
+.dia {
+  margin-top: var(--md);
+}
+
+.dia h3 {
+  font-size: 1rem;
+  line-height: 1.5;
+  font-weight: 600;
+  margin-bottom: var(--sm);
+}
+
+.dia ul > li + li {
+  border-top: 1px solid var(--borde);
+}
+
+.dia ul > li {
+  padding: 0.5rem 0;
+}
+
+.ocupacion {
+  display: block;
+  height: 8px;
+  margin-top: 0.25rem;
+  background: var(--borde);
+  border: 1px solid var(--borde-control);
+  border-radius: var(--radio);
+  overflow: hidden;
+}
+
+.ocupacion > span {
+  display: block;
+  height: 100%;
+  background: var(--carbon);
+}
+
+/* Filtros de Explorar */
+.filtros {
+  display: grid;
+  /* Dos columnas a 100 %; con texto grande pasa a una sola para que nada se corte. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--sm);
+}
+
+.filtro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.75rem;
+  background: var(--superficie);
+  border: 1px solid var(--borde-control);
+  border-radius: var(--radio);
+  text-align: left;
+}
+
+.filtro .valor {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.normal {
+  font-weight: 400;
+}
+
+/* Día de la semana con la primera letra en mayúscula (sin tocar "de"). */
+.salidas-dia h3::first-letter,
+.dia h3::first-letter {
+  text-transform: uppercase;
+}
+
+.encabezado + main {
+  padding-top: 0;
+}
+
+/* Filas de datos: con texto grande el valor baja a su propia línea (a la izquierda) en vez de salirse de la caja. */
+.dato-fila dt {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.dato-fila dd {
+  flex: 0 1 auto;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.insignia {
+  max-width: 100%;
+}
+
+/* ---------- Ronda 2 ---------- */
+
+/* Ajustes: acceso de texto arriba a la derecha de Explorar, 44 x 44 como mínimo. */
+.encabezado-fin {
+  justify-content: flex-end;
+}
+
+.enlace-ajustes {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 2.75rem;
+  padding: 0 var(--sm);
+  margin-right: calc(var(--sm) * -1);
+  font-weight: 600;
+}
+
+/* Banner sin conexión: arriba de todo, como app/_layout.tsx. La zona segura superior la pone
+   el banner (.estado); la pantalla de abajo no la repite. */
+.banner-red {
+  background: var(--hueso);
+}
+
+.banner-red .aviso {
+  border-radius: var(--radio);
+}
+
+/* Explorar: buscador y botón Filtros en la misma fila. */
+.buscador {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sm);
+}
+
+.buscador .campo {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.buscador .campo input {
+  min-height: 2.75rem;
+}
+
+.buscador .boton {
+  flex: 0 0 auto;
+}
+
+/* Precio y duración: en una línea con punto; con texto grande, en líneas separadas y sin punto. */
+.precio .duracion {
+  font-weight: 600;
+}
+
+.precio .sep {
+  font-weight: 400;
+}
+
+.precio-apilado .sep {
+  display: none;
+}
+
+.precio-apilado > span {
+  display: block;
+}
+
+/* Hoja inferior de filtros. Fondo atenuado de un solo color, sin blur ni degradado. */
+.hoja-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: rgb(27 20 16 / 0.5);
+}
+
+.hoja {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  max-height: calc(100vh - var(--safe-top));
+  overflow-y: auto;
+  padding: var(--md) var(--margen) calc(var(--md) + var(--safe-bottom));
+  background: var(--hueso);
+  border-top: 1px solid var(--borde-control);
+  border-radius: var(--radio) var(--radio) 0 0;
+}
+
+.hoja[hidden],
+.hoja-fondo[hidden] {
+  display: none;
+}
+
+.hoja-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--md);
+  margin-bottom: var(--sm);
+}
+
+.hoja .campo + .campo {
+  margin-top: 0.75rem;
+}
+
+.hoja-acciones {
+  display: grid;
+  gap: var(--sm);
+  margin-top: var(--md);
+}
+
+/* Tarjeta compacta del chat: miniatura 4:3 a la izquierda y texto a la derecha. */
+.tarjeta-compacta {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--sm) var(--md);
+  padding: var(--sm);
+}
+
+.tarjeta-compacta .foto {
+  border-radius: var(--radio);
+}
+
+.tarjeta-compacta .boton {
+  margin-top: var(--sm);
+}
+
+/* Operador: nombre de la salida arriba, "N de M ocupados" siempre debajo y la barra al final. */
+.salida-nombre {
+  display: block;
+}
+
+.salida-nombre .hora {
+  font-weight: 600;
+}
+
+.ocupados {
+  display: block;
+}
+
+/* Texto grande (200 %): el script de capturas pone data-texto-grande en <html>. */
+html[data-texto-grande] .barra-reserva .boton,
+html[data-texto-grande] .redactor .boton {
+  flex: 1 1 100%;
+  width: 100%;
+}
+
+html[data-texto-grande] .tarjeta-compacta {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html[data-texto-grande] .tarjeta-compacta .foto {
+  max-width: 50%;
+}
+
+html[data-texto-grande] .precio > span {
+  display: block;
+}
+
+html[data-texto-grande] .precio .sep {
+  display: none;
+}

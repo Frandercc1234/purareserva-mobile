@@ -386,6 +386,8 @@ Todas tienen estado de carga (esqueleto), vacío y error con botón "Reintentar"
 | `ajustes` | Idioma (es o en), aviso de modo de prueba y versión de la app | `Boton` | No aplica | No aplica |
 | `+not-found` | "No encontramos esa página" y botón a Explorar | `Vacio` | No aplica | No aplica |
 
+**Acceso a Ajustes.** Se abre con un texto "Ajustes" arriba a la derecha en Explorar, con zona táctil de 44 px. No es una quinta pestaña.
+
 En la versión web, `_layout.tsx` muestra un `Aviso` fijo arriba: "Versión web de demostración: sin notificaciones y con las reservas guardadas en este navegador. Para la experiencia completa usá el APK o Expo Go." Tiene un enlace al README.
 
 ## 10. UI
@@ -398,8 +400,8 @@ En la versión web, `_layout.tsx` muestra un `Aviso` fijo arriba: "Versión web 
 - **Espacios:** 8, 16, 24 y 48.
 
 **Tipografía.**
-- **Display móvil:** Big Shoulders 800, 52 px, interlineado 0.92.
-- **Título:** Big Shoulders 800, 40 px.
+- **Display móvil:** Big Shoulders 800, 52 px, interlineado 56 px (excepción aprobada por Frander el 21-dic: con 0.92 se cortaban las tildes; ver `design/tokens.md`).
+- **Título:** Big Shoulders 800, 40 px, interlineado 44 px. **Subtítulo:** 28/32.
 - **Cuerpo:** Hanken Grotesk 400, 16 px con interlineado de 24.
 - **Etiqueta:** Hanken Grotesk 600, 14 px.
 - **Chat:** 15 px con interlineado de 22.
@@ -423,7 +425,7 @@ En la versión web, `_layout.tsx` muestra un `Aviso` fijo arriba: "Versión web 
 **Tamaños.** Se diseña a 375 px de ancho. Debe verse bien de 320 a 430 px. En la web, el contenido se centra con un máximo de 480 px.
 
 **Accesibilidad.**
-- **Texto dinámico:** `allowFontScaling` activo en todo. Los títulos display tienen `maxFontSizeMultiplier={1.5}` y el resto sin límite. Con el tamaño de texto más grande, nada se corta: los textos pasan a varias líneas y las filas crecen.
+- **Texto dinámico:** `allowFontScaling` activo en todo. Los títulos display tienen `maxFontSizeMultiplier={1.5}` y las etiquetas de las pestañas 1.2; el resto sin límite. Con el tamaño de texto más grande, nada se corta: los textos pasan a varias líneas y las filas crecen.
 - **Objetivos táctiles:** mínimo 44 x 44 (`hitSlop` donde el elemento visible es menor).
 - **Lector de pantalla:** cada elemento con `accessibilityRole` y `accessibilityLabel` en el idioma actual. `TourCard` se lee como una sola unidad: "<tour>, <negocio>, <precio>, <duración>". Los estados (`Badge`) se leen con texto, no solo con color. Los errores de formulario se anuncian con `AccessibilityInfo.announceForAccessibility` y llevan el foco al primer campo con error.
 - **Contraste:** los pares de DESIGN.md ya calculados. No se agrega ningún color nuevo.
@@ -627,6 +629,10 @@ npx skills find stripe checkout
 
 - `reservar/[salida]` con `ReservaForm`, `AvisoPrueba` y el flujo de 8.6.
 - Texto de `AvisoPrueba`: "Modo de prueba: no se cobra dinero real. En la página de pago usá la tarjeta 4242 4242 4242 4242, cualquier fecha futura y cualquier CVC."
+- **Límite de 20 tokens (decidido por Frander el 21-dic; lo construye tareas-dificiles en este paso, no antes):**
+  - Nunca se borra un token cuya reserva no sea final (`cancelada`, `reembolsada`, `expirada` o con la salida ya pasada). `esFinal` pasa a ser obligatorio en `agregarToken`.
+  - Antes de llamar a `crearReserva`, si ya hay 20 tokens, se consulta su estado. Si alguno es final, se libera ese lugar. Si ninguno lo es, no se crea la reserva y se muestra un aviso.
+  - Si esa consulta falla, tampoco se crea la reserva.
 - **Verificación:**
   - RNTL de `ReservaForm`: vacío muestra los errores y no llama a la API; email inválido; personas mayor que los cupos.
   - En el iPhone contra producción: reservar Canopy para mañana, pagar con 4242, volver y ver "Confirmada" en menos de 60 s.
@@ -687,6 +693,7 @@ npx skills find stripe checkout
 
 ### Paso 16. Maestro y CI
 
+- **No usar el ejemplo de GitHub Actions de `maestro-mobile-testing`:** usa Maestro Cloud, que este proyecto no usa. Va el emulador en el runner (`reactivecircus/android-emulator-runner`) y `maestro test .maestro/`.
 - Flujos en `.maestro/`, que usan `testID` y textos visibles:
   1. `explorar.yaml`: buscar, filtrar y abrir un tour.
   2. `validacion.yaml`: enviar el formulario vacío y ver los errores.

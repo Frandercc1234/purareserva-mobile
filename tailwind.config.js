@@ -39,11 +39,14 @@ module.exports = {
         label: ['HankenGrotesk_600SemiBold'],
       },
       fontSize: {
+        // Interlineado 56/44/32: las tildes de las mayúsculas Big Shoulders se cortaban con 0,92.
+        // Excepción aprobada por Frander a DESIGN.md. Ver design/tokens.md.
         'display-movil': [
           '52px',
-          { lineHeight: '48px', letterSpacing: '0.26px' },
+          { lineHeight: '56px', letterSpacing: '0.26px' },
         ],
-        titulo: ['40px', { lineHeight: '39px', letterSpacing: '0.4px' }],
+        titulo: ['40px', { lineHeight: '44px', letterSpacing: '0.4px' }],
+        subtitulo: ['28px', { lineHeight: '32px', letterSpacing: '0.28px' }],
         cuerpo: ['16px', { lineHeight: '24px' }],
         chat: ['15px', { lineHeight: '22px' }],
         etiqueta: ['14px', { lineHeight: '20px' }],

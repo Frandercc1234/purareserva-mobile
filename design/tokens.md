@@ -24,17 +24,18 @@ Los pares de contraste ya están calculados en DESIGN.md (sección Colors). No s
 
 ## Tipografía
 
-| Clase                             | Fuente             | Tamaño / interlineado | Nota                                      |
-| --------------------------------- | ------------------ | --------------------- | ----------------------------------------- |
-| `font-display text-display-movil` | Big Shoulders 800  | 52 / 48, 0,005 em     | Mayúsculas. `maxFontSizeMultiplier={1.5}` |
-| `font-display text-titulo`        | Big Shoulders 800  | 40 / 39, 0,01 em      | Mayúsculas. `maxFontSizeMultiplier={1.5}` |
-| `font-body text-cuerpo`           | Hanken Grotesk 400 | 16 / 24               | Texto corrido                             |
-| `font-body text-chat`             | Hanken Grotesk 400 | 15 / 22               | Asistente                                 |
-| `font-label text-etiqueta`        | Hanken Grotesk 600 | 14 / 20               | Etiquetas, datos, botones, tabs           |
+| Clase                             | Fuente             | Tamaño / interlineado | Nota                                                                       |
+| --------------------------------- | ------------------ | --------------------- | -------------------------------------------------------------------------- |
+| `font-display text-display-movil` | Big Shoulders 800  | 52 / 56, 0,005 em     | Mayúsculas. `maxFontSizeMultiplier={1.5}`                                  |
+| `font-display text-titulo`        | Big Shoulders 800  | 40 / 44, 0,01 em      | Mayúsculas. `maxFontSizeMultiplier={1.5}`                                  |
+| `font-display text-subtitulo`     | Big Shoulders 800  | 28 / 32, 0,01 em      | Mayúsculas. h2 y nombre de tour en tarjetas. `maxFontSizeMultiplier={1.5}` |
+| `font-body text-cuerpo`           | Hanken Grotesk 400 | 16 / 24               | Texto corrido                                                              |
+| `font-body text-chat`             | Hanken Grotesk 400 | 15 / 22               | Asistente                                                                  |
+| `font-label text-etiqueta`        | Hanken Grotesk 600 | 14 / 20               | Etiquetas, datos, botones, tabs                                            |
 
 - Big Shoulders en mayúsculas solo en títulos (`uppercase`). Botones, etiquetas y datos van sin mayúsculas forzadas.
 - Las fuentes se cargan en `app/_layout.tsx` con `@expo-google-fonts` (`BigShoulders_800ExtraBold`, `HankenGrotesk_400Regular`, `HankenGrotesk_600SemiBold`). Si fallan, la app abre con las del sistema.
-- Todo con `allowFontScaling` activo (valor por defecto). Solo los títulos display tienen tope de 1,5.
+- Todo con `allowFontScaling` activo (valor por defecto). Los títulos display (`display-movil`, `titulo` y `subtitulo`) tienen tope de 1,5 y las etiquetas de las pestañas inferiores llevan `maxFontSizeMultiplier={1.2}`: con más no entran en el ancho de cada pestaña.
 
 ## Forma y espacio
 
@@ -52,7 +53,8 @@ Los pares de contraste ya están calculados en DESIGN.md (sección Colors). No s
 
 `Boton` (primario, secundario, sobre-oscuro), `Campo`, `Tarjeta`, `Badge`, `Aviso`, `Vacio`, `Cargando`, `ErrorCarga`. Estados: normal, presionado, deshabilitado, error y foco de lector (todos con `accessibilityRole` y etiqueta).
 
-## Diferencias con el plano
+## Diferencias con DESIGN.md y con el plano
 
+- **Interlineado de los títulos (excepción aprobada por Frander).** DESIGN.md usa interlineado 0,92 en display; acá 52/56 y 40/44 porque las tildes de las mayúsculas Big Shoulders se cortaban. El tamaño nuevo `subtitulo` (28/32) no existe en DESIGN.md: es el intermedio que usan los h2 y los nombres de tour en tarjetas. Cuando DESIGN.md y este archivo difieren manda DESIGN.md salvo estas excepciones aprobadas por Frander.
 - La skill `expo-native-ui` recomienda estilos en línea y dice que Tailwind no se usa. Aquí manda el plano (sección 4: NativeWind v4), así que los estilos van con clases. La excepción es la sombra de la tarjeta, que usa `boxShadow` en línea.
 - DESIGN.md pide voseo ("Pagás"). Los textos reales llegan con i18n en el paso 6; los componentes solo tienen textos por defecto neutros ("Reintentar", "Cargando").
