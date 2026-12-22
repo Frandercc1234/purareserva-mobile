@@ -31,8 +31,8 @@ jest.mock('@/hooks/useTours', () => ({
   useTours: () => mockTours,
   useSalidasProximas: () => ({
     data: [
-      { tour_id: 't1', inicia_en: '2026-12-22T14:00:00Z', libres: 5 },
-      { tour_id: 't3', inicia_en: '2026-12-23T14:00:00Z', libres: 3 },
+      { tour_id: 't1', inicia_en: '2037-12-22T14:00:00Z', libres: 5 },
+      { tour_id: 't3', inicia_en: '2037-12-23T14:00:00Z', libres: 3 },
     ],
     refetch: mockRefetch,
   }),

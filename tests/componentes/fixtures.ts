@@ -38,8 +38,8 @@ export const catamaran: TourLista = {
 
 // 08:00 y 10:30 del 22 de diciembre de 2026 en Costa Rica (UTC-6).
 export const salidas: SalidaDisponible[] = [
-  { id: 's1', inicia_en: '2026-12-22T14:00:00Z', libres: 5 },
-  { id: 's2', inicia_en: '2026-12-22T16:30:00Z', libres: 10 },
-  { id: 's3', inicia_en: '2026-12-22T19:00:00Z', libres: 0 },
-  { id: 's4', inicia_en: '2026-12-23T16:30:00Z', libres: 1 },
+  { id: 's1', inicia_en: '2037-12-22T14:00:00Z', libres: 5 },
+  { id: 's2', inicia_en: '2037-12-22T16:30:00Z', libres: 10 },
+  { id: 's3', inicia_en: '2037-12-22T19:00:00Z', libres: 0 },
+  { id: 's4', inicia_en: '2037-12-23T16:30:00Z', libres: 1 },
 ];

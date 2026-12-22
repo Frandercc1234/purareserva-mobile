@@ -57,12 +57,12 @@ const snorkel = tour('snorkel', {
 });
 const todos = [canopy, termales, catamaran, snorkel];
 
-// 2026-12-22 08:00 y 2026-12-23 08:00 en Costa Rica (UTC-6) son las 14:00 UTC.
+// 2037-12-22 08:00 y 2037-12-23 08:00 en Costa Rica (UTC-6) son las 14:00 UTC.
 const salidas: SalidaProxima[] = [
-  { tour_id: 'canopy', inicia_en: '2026-12-22T14:00:00Z', libres: 5 },
-  { tour_id: 'termales', inicia_en: '2026-12-22T14:00:00Z', libres: 0 },
-  { tour_id: 'catamaran', inicia_en: '2026-12-23T14:00:00Z', libres: 3 },
-  { tour_id: 'snorkel', inicia_en: '2026-12-23T14:00:00Z', libres: 2 },
+  { tour_id: 'canopy', inicia_en: '2037-12-22T14:00:00Z', libres: 5 },
+  { tour_id: 'termales', inicia_en: '2037-12-22T14:00:00Z', libres: 0 },
+  { tour_id: 'catamaran', inicia_en: '2037-12-23T14:00:00Z', libres: 3 },
+  { tour_id: 'snorkel', inicia_en: '2037-12-23T14:00:00Z', libres: 2 },
 ];
 
 const filtrar = (
@@ -155,19 +155,19 @@ describe('filtros', () => {
   });
 
   it('por fecha con cupo: excluye salidas agotadas', () => {
-    expect(filtrar('', { dia: '2026-12-22' })).toEqual(['canopy']);
-    expect(filtrar('', { dia: '2026-12-23' })).toEqual([
+    expect(filtrar('', { dia: '2037-12-22' })).toEqual(['canopy']);
+    expect(filtrar('', { dia: '2037-12-23' })).toEqual([
       'catamaran',
       'snorkel',
     ]);
-    expect(filtrar('', { dia: '2026-12-24' })).toEqual([]);
+    expect(filtrar('', { dia: '2037-12-24' })).toEqual([]);
   });
 
   it('combinados: todos tienen que cumplirse', () => {
     expect(
       filtrar('', {
         negocioId: 'n2',
-        dia: '2026-12-23',
+        dia: '2037-12-23',
         precioMaxCents: 7500,
         duracion: 'corta',
       }),
@@ -179,25 +179,25 @@ describe('filtros', () => {
 
 describe('días con cupo', () => {
   it('devuelve los días distintos con cupo libre, ordenados', () => {
-    expect(diasConCupo(salidas)).toEqual(['2026-12-22', '2026-12-23']);
+    expect(diasConCupo(salidas)).toEqual(['2037-12-22', '2037-12-23']);
   });
 
   it('ignora los días en que todo está agotado', () => {
     expect(
       diasConCupo([
-        { tour_id: 'a', inicia_en: '2026-12-22T14:00:00Z', libres: 0 },
-        { tour_id: 'a', inicia_en: '2026-12-24T14:00:00Z', libres: 1 },
+        { tour_id: 'a', inicia_en: '2037-12-22T14:00:00Z', libres: 0 },
+        { tour_id: 'a', inicia_en: '2037-12-24T14:00:00Z', libres: 1 },
       ]),
-    ).toEqual(['2026-12-24']);
+    ).toEqual(['2037-12-24']);
   });
 
   it('usa el día de Costa Rica, no el de UTC', () => {
     // 02:00 UTC del 23 es las 20:00 del 22 en Costa Rica.
     expect(
       diasConCupo([
-        { tour_id: 'a', inicia_en: '2026-12-23T02:00:00Z', libres: 1 },
+        { tour_id: 'a', inicia_en: '2037-12-23T02:00:00Z', libres: 1 },
       ]),
-    ).toEqual(['2026-12-22']);
+    ).toEqual(['2037-12-22']);
   });
 });
 
@@ -210,7 +210,7 @@ describe('contarFiltros', () => {
     expect(
       contarFiltros({
         negocioId: 'n1',
-        dia: '2026-12-22',
+        dia: '2037-12-22',
         precioMaxCents: 5000,
         duracion: 'larga',
       }),

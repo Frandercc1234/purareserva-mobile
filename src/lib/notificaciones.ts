@@ -254,11 +254,19 @@ function contenidoRecordatorio(
 
 const idRecordatorio = (huella: string) => `recordatorio-${huella}`;
 
+/**
+ * Programa el recordatorio. Nunca con una fecha pasada: se vuelve a mirar el reloj justo
+ * antes de programar (entre el cálculo y este punto hay esperas: permiso, AsyncStorage) y,
+ * si la hora ya llegó, no programa nada y devuelve null. Un disparador DATE en el pasado
+ * podría mostrarse enseguida, como un recordatorio atrasado.
+ */
 async function programarRecordatorio(
   r: ReservaGuardada,
   hora: Date,
-): Promise<string> {
+): Promise<string | null> {
+  if (hora.getTime() <= Date.now()) return null;
   await prepararCanal();
+  if (hora.getTime() <= Date.now()) return null;
   return Notifications.scheduleNotificationAsync({
     identifier: idRecordatorio(r.huella),
     content: contenidoRecordatorio(r),
@@ -398,8 +406,12 @@ async function aplicar(
       const cancelado = await cancelarRecordatorio(e);
       if (cancelado || e.recordatorioId === idRecordatorio(r.huella)) {
         try {
-          e.recordatorioId = await programarRecordatorio(r, hora);
-          e.recordatorioEn = hora.toISOString();
+          const id = await programarRecordatorio(r, hora);
+          if (id) {
+            e.recordatorioId = id;
+            e.recordatorioEn = hora.toISOString();
+          }
+          // null: la hora llegó mientras tanto; queda sin recordatorio.
         } catch {
           // No se pudo programar: el detalle lo muestra como pendiente y se reintenta.
         }
@@ -589,18 +601,17 @@ export function textoRecordatorio(estado: EstadoRecordatorio): string | null {
       return null;
     case 'web':
       return t('MisReservas.recordatorioWeb');
-    case 'paso':
-      return t('MisReservas.recordatorioPaso');
     case 'sinPermiso':
       return t('MisReservas.recordatorioSinPermiso');
     case 'programado':
       return t('MisReservas.recordatorioProgramado', {
         fecha: fechaYHora(estado.fecha),
       });
+    // La hora ya pasó o todavía no quedó programado: no se promete nada (texto pedido
+    // por Frander).
+    case 'paso':
     case 'pendiente':
-      return t('MisReservas.recordatorioSeProgramara', {
-        fecha: fechaYHora(estado.fecha),
-      });
+      return t('MisReservas.sinRecordatorioProgramado');
   }
 }
 

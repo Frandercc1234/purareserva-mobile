@@ -7,7 +7,9 @@ import { Platform } from 'react-native';
 import { CLAVE_TOKENS, huellaToken } from '@/lib/almacen';
 import { cambiarIdioma } from '@/lib/i18n';
 import { type ReservaGuardada, sinToken } from '@/lib/misReservas';
+import * as Notifications from 'expo-notifications';
 import {
+  alConfirmarReserva,
   CLAVE_NOTIFICACIONES,
   reconciliarRecordatorios,
 } from '@/lib/notificaciones';
@@ -106,19 +108,20 @@ describe('Detalle: estado del recordatorio', () => {
     ).toBeOnTheScreen();
   });
 
-  it('todavía sin programar: dice para cuándo se programará', async () => {
+  it('todavía sin programar (permiso sin responder): no promete nada ni pide activar notificaciones', async () => {
     __simulado.fijarPermiso('undetermined');
     await mostrar();
     expect(
-      await screen.findByText(
-        'Recordatorio: se programará para el martes, 29 de diciembre, 18:00.',
-      ),
+      await screen.findByText('Esta reserva no tiene recordatorio programado.'),
     ).toBeOnTheScreen();
+    expect(screen.queryByText(/se programará|notificaciones/)).toBeNull();
   });
 
   it('se actualiza solo cuando la reconciliación lo programa', async () => {
     await mostrar();
-    expect(await screen.findByText(/se programará/)).toBeOnTheScreen();
+    expect(
+      await screen.findByText('Esta reserva no tiene recordatorio programado.'),
+    ).toBeOnTheScreen();
     await act(async () => {
       await reconciliarRecordatorios([mockReserva]);
     });
@@ -144,9 +147,7 @@ describe('Detalle: estado del recordatorio', () => {
     );
     await mostrar();
     expect(
-      await screen.findByText(
-        'Esta reserva ya no tiene recordatorio: la hora del aviso (el día antes a las 18:00) ya pasó.',
-      ),
+      await screen.findByText('Esta reserva no tiene recordatorio programado.'),
     ).toBeOnTheScreen();
   });
 
@@ -166,4 +167,71 @@ describe('Detalle: estado del recordatorio', () => {
     ).toBeOnTheScreen();
     expect(screen.queryByTestId('estado-recordatorio')).toBeNull();
   });
+});
+
+describe('Detalle: reserva para hoy o mañana vista después de las 18:00 de Costa Rica', () => {
+  // "Ahora" = 28-dic-2099, 19:00 en Costa Rica. Solo se fija Date.
+  beforeEach(() => {
+    jest.useFakeTimers({
+      now: new Date('2099-12-29T01:00:00Z'),
+      doNotFake: [
+        'setTimeout',
+        'clearTimeout',
+        'setInterval',
+        'clearInterval',
+        'setImmediate',
+        'clearImmediate',
+        'nextTick',
+        'queueMicrotask',
+        'hrtime',
+        'performance',
+        'requestAnimationFrame',
+        'cancelAnimationFrame',
+        'requestIdleCallback',
+        'cancelIdleCallback',
+      ],
+    });
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  for (const [caso, inicio] of [
+    ['mañana a las 08:00', '2099-12-29T14:00:00Z'],
+    ['hoy a las 20:30', '2099-12-29T02:30:00Z'],
+    ['en menos de 1 hora', '2099-12-29T01:40:00Z'],
+  ] as const) {
+    it(`${caso}: no promete recordatorio y no programa ninguno`, async () => {
+      mockReserva = conEstado('confirmada', inicio);
+      await act(async () => {
+        await alConfirmarReserva({
+          ...reservaMovil('confirmada', TOKEN),
+          inicia_en: inicio,
+        });
+      });
+      await mostrar();
+      expect(
+        await screen.findByText(
+          'Esta reserva no tiene recordatorio programado.',
+        ),
+      ).toBeOnTheScreen();
+      expect(
+        screen.queryByText(/Recordatorio programado|se programará/),
+      ).toBeNull();
+      await act(async () => {
+        await Promise.all([
+          reconciliarRecordatorios([mockReserva]),
+          reconciliarRecordatorios([mockReserva]),
+        ]);
+      });
+      const llamadas = (Notifications.scheduleNotificationAsync as jest.Mock)
+        .mock.calls;
+      expect(llamadas).toHaveLength(1);
+      expect(llamadas[0][0].identifier).toBe(`confirmacion-${HUELLA}`);
+      expect(__simulado.estado.programadas.size).toBe(0);
+      expect(
+        screen.getByText('Esta reserva no tiene recordatorio programado.'),
+      ).toBeOnTheScreen();
+    });
+  }
 });

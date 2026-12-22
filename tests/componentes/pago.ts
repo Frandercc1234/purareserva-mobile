@@ -11,7 +11,7 @@ export const ID_SALIDA = '11111111-1111-4111-8111-111111111111';
 export const salidaCanopy: SalidaReserva = {
   id: ID_SALIDA,
   // 22 de diciembre de 2026, 10:30 en Costa Rica.
-  inicia_en: '2026-12-22T16:30:00Z',
+  inicia_en: '2037-12-22T16:30:00Z',
   estado: 'programada',
   libres: 10,
   tour: {

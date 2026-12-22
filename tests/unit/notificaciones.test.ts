@@ -557,6 +557,148 @@ describe('alCancelarReserva', () => {
   });
 });
 
+describe('reserva para hoy o mañana consultada después de las 18:00 de Costa Rica', () => {
+  // "Ahora" = 28 de diciembre de 2099, 19:00 en Costa Rica (01:00 UTC del 29). Solo se
+  // fija el reloj (Date): los temporizadores siguen siendo reales.
+  const AHORA = new Date('2099-12-29T01:00:00Z');
+  const SALIDAS = {
+    'mañana a las 08:00': '2099-12-29T14:00:00Z',
+    'hoy a las 20:30': '2099-12-29T02:30:00Z',
+    'en menos de 1 hora (19:40)': '2099-12-29T01:40:00Z',
+    'ya empezada (18:30)': '2099-12-29T00:30:00Z',
+  };
+
+  beforeEach(() => {
+    jest.useFakeTimers({
+      now: AHORA,
+      doNotFake: [
+        'setTimeout',
+        'clearTimeout',
+        'setInterval',
+        'clearInterval',
+        'setImmediate',
+        'clearImmediate',
+        'nextTick',
+        'queueMicrotask',
+        'hrtime',
+        'performance',
+        'requestAnimationFrame',
+        'cancelAnimationFrame',
+        'requestIdleCallback',
+        'cancelIdleCallback',
+      ],
+    });
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  for (const [caso, inicio] of Object.entries(SALIDAS)) {
+    it(`${caso}: avisa la confirmación una vez y no programa ningún recordatorio`, async () => {
+      await alGuardarReserva(HUELLA);
+      await alConfirmarReserva(reserva('confirmada', TOKEN, inicio));
+      await reconciliarRecordatorios([guardada('confirmada', TOKEN, inicio)]);
+      await Promise.all([
+        reconciliarRecordatorios([guardada('confirmada', TOKEN, inicio)]),
+        reconciliarRecordatorios([guardada('confirmada', TOKEN, inicio)]),
+      ]);
+
+      // Lo único que se mostró o programó es la confirmación inmediata.
+      expect(llamadas()).toHaveLength(1);
+      expect(confirmaciones()).toHaveLength(1);
+      expect(confirmaciones()[0].trigger).toBeNull();
+      expect(recordatorios()).toHaveLength(0);
+      expect(__simulado.estado.programadas.size).toBe(0);
+      expect(__simulado.estado.inmediatas).toHaveLength(1);
+
+      expect(await registro()).toEqual({
+        [HUELLA]: { confirmacionAvisada: true },
+      });
+
+      const estado = await estadoRecordatorio(
+        guardada('confirmada', TOKEN, inicio),
+      );
+      expect(estado).toEqual({ tipo: 'paso' });
+      expect(textoRecordatorio(estado)).toBe(
+        'Esta reserva no tiene recordatorio programado.',
+      );
+    });
+  }
+
+  it('confirmación y 2 reconciliaciones en paralelo: 1 aviso y ningún recordatorio', async () => {
+    const inicio = SALIDAS['mañana a las 08:00'];
+    await alGuardarReserva(HUELLA);
+    await Promise.all([
+      reconciliarRecordatorios([guardada('confirmada', TOKEN, inicio)]),
+      alConfirmarReserva(reserva('confirmada', TOKEN, inicio)),
+      reconciliarRecordatorios([guardada('confirmada', TOKEN, inicio)]),
+    ]);
+    expect(confirmaciones()).toHaveLength(1);
+    expect(recordatorios()).toHaveLength(0);
+    expect((await registro())[HUELLA]).not.toHaveProperty('recordatorioId');
+  });
+
+  it('un recordatorio guardado de antes con la hora ya pasada se cancela, no se reprograma', async () => {
+    const inicio = SALIDAS['mañana a las 08:00'];
+    await AsyncStorage.setItem(
+      CLAVE_NOTIFICACIONES,
+      JSON.stringify({
+        [HUELLA]: {
+          confirmacionAvisada: true,
+          recordatorioId: `recordatorio-${HUELLA}`,
+          recordatorioEn: '2099-12-29T00:00:00.000Z',
+        },
+      }),
+    );
+    await reconciliarRecordatorios([guardada('confirmada', TOKEN, inicio)]);
+    expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith(
+      `recordatorio-${HUELLA}`,
+    );
+    expect(programar).not.toHaveBeenCalled();
+    expect(await registro()).toEqual({
+      [HUELLA]: { confirmacionAvisada: true },
+    });
+  });
+
+  it('pasado mañana sí programa, para mañana a las 18:00 (en el futuro)', async () => {
+    await alConfirmarReserva(
+      reserva('confirmada', TOKEN, '2099-12-30T14:00:00Z'),
+    );
+    expect(recordatorios()).toHaveLength(1);
+    const fecha = new Date(recordatorios()[0].trigger!.date as Date);
+    expect(fecha.toISOString()).toBe(RECORDATORIO);
+    expect(fecha.getTime()).toBeGreaterThan(AHORA.getTime());
+  });
+});
+
+describe('nunca se programa un recordatorio con fecha pasada', () => {
+  it('si la hora llega mientras se espera el permiso, no lo programa', async () => {
+    // Reloj fijo: el recordatorio (30-dic 00:00 UTC) vence en 50 ms y, mientras se
+    // consulta el permiso, el reloj pasa esa hora.
+    jest.useFakeTimers({
+      now: new Date('2099-12-29T23:59:59.950Z'),
+      doNotFake: ['setTimeout', 'setImmediate', 'nextTick', 'queueMicrotask'],
+    });
+    try {
+      // Salida el 30 a las 08:00 CR: recordatorio el 30 a las 00:00 UTC, en 50 ms.
+      (Notifications.getPermissionsAsync as jest.Mock).mockImplementationOnce(
+        async () => {
+          jest.setSystemTime(new Date('2099-12-30T00:00:00.100Z'));
+          return { ...__simulado.estado.permiso };
+        },
+      );
+      await reconciliarRecordatorios([guardada('confirmada')]);
+      expect(recordatorios()).toHaveLength(0);
+      expect(__simulado.estado.programadas.size).toBe(0);
+      expect((await registro())[HUELLA] ?? {}).not.toHaveProperty(
+        'recordatorioId',
+      );
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
 describe('estadoRecordatorio', () => {
   it('programado, con la fecha guardada', async () => {
     await alConfirmarReserva(reserva('confirmada'));
@@ -578,7 +720,7 @@ describe('estadoRecordatorio', () => {
       fecha: new Date(RECORDATORIO),
     });
     expect(textoRecordatorio(estado)).toBe(
-      'Recordatorio: se programará para el martes, 29 de diciembre, 18:00.',
+      'Esta reserva no tiene recordatorio programado.',
     );
   });
 
@@ -592,7 +734,9 @@ describe('estadoRecordatorio', () => {
     expect(textoRecordatorio({ tipo: 'sinPermiso' })).toBe(
       'No vas a recibir recordatorio: las notificaciones de la app están desactivadas.',
     );
-    expect(textoRecordatorio({ tipo: 'paso' })).toMatch(/ya pasó/);
+    expect(textoRecordatorio({ tipo: 'paso' })).toBe(
+      'Esta reserva no tiene recordatorio programado.',
+    );
     expect(textoRecordatorio({ tipo: 'web' })).toBe(
       'La versión web no tiene recordatorios.',
     );

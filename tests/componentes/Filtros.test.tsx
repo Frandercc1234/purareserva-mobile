@@ -13,7 +13,7 @@ const negocios = [
   { id: 'n1', nombre: 'Aventuras Rincón' },
   { id: 'n2', nombre: 'Mar y Sol Tamarindo' },
 ];
-const dias = ['2026-12-22', '2026-12-23'];
+const dias = ['2037-12-22', '2037-12-23'];
 
 async function abrir(valor: FiltrosTour = FILTROS_VACIOS) {
   const onAplicar = jest.fn();
@@ -153,7 +153,7 @@ describe('Filtros (hoja)', () => {
 
     expect(onAplicar).toHaveBeenCalledWith({
       negocioId: 'n2',
-      dia: '2026-12-23',
+      dia: '2037-12-23',
       precioMaxCents: 7500,
       duracion: 'media',
     });
@@ -181,7 +181,7 @@ describe('Filtros (hoja)', () => {
   it('quitar filtros devuelve todo limpio', async () => {
     const { user, onAplicar } = await abrir({
       negocioId: 'n1',
-      dia: '2026-12-22',
+      dia: '2037-12-22',
       precioMaxCents: 5000,
       duracion: 'corta',
     });
