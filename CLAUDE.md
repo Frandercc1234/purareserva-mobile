@@ -188,7 +188,7 @@ Datos guardados en el teléfono:
 | Clave | Dónde | Contenido |
 |---|---|---|
 | `pr.tokens` | SecureStore (iOS, Android) o localStorage (web) | JSON `string[]`, máximo 20 tokens. Al pasar de 20 se borra el más viejo con estado final (`cancelada`, `reembolsada`, `expirada` o con salida pasada). |
-| `pr.notificaciones` | AsyncStorage | JSON `{ [huella]: idNotificacion }` de los recordatorios programados. La clave es la huella corta del token (`huellaToken` en `almacen.ts`), nunca el token: AsyncStorage no está cifrado. Decidido por Frander el 21-dic (desvío del plano original, que usaba el token). |
+| `pr.notificaciones` | AsyncStorage | JSON `{ [huella]: { confirmacionAvisada, recordatorioId?, recordatorioEn?, final? } }`. La clave es la huella corta del token (`huellaToken` en `almacen.ts`), nunca el token: AsyncStorage no está cifrado (decidido por Frander el 21-dic; el plano original usaba el token). El valor dejó de ser solo el id del recordatorio porque Frander decidió avisar la confirmación una sola vez: `confirmacionAvisada` lo recuerda, `recordatorioId` y `recordatorioEn` son el recordatorio programado y su hora, y `final` marca una reserva cancelada por el usuario o devuelta cancelada o reembolsada por el servidor (`expirada` no es final: el webhook puede confirmarla tarde). Se sigue leyendo el formato viejo `{ [huella]: idNotificacion }`. |
 | `pr.idioma` | AsyncStorage | `es` o `en`. |
 | `pr.query` | AsyncStorage | Caché persistida de TanStack Query (tours, negocios, salidas y mis reservas). Sin tokens: las claves de query de reservas usan el hash corto del token, no el token. |
 | Sesión del dueño | AsyncStorage (opción `storage` de supabase-js) | Sesión de Supabase Auth. SecureStore tiene un límite de tamaño por valor que la sesión puede pasar. |
@@ -355,7 +355,8 @@ La caché se persiste con `maxAge` de 7 días. Sin conexión se muestra lo guard
 - **Permiso:** se pide la primera vez que una reserva queda confirmada, no al abrir la app. Si se niega, la reserva funciona igual y el detalle dice que no habrá recordatorio.
 - **Confirmación:** `scheduleNotificationAsync` con `trigger: null` (inmediata). Texto: "Reserva confirmada: <tour>, <fecha y hora>".
 - **Recordatorio:** el día anterior a la salida a las 18:00, hora de Costa Rica. La función pura `horaRecordatorio(iniciaEn: string): Date | null` devuelve `null` si esa hora ya pasó.
-- Se guarda el id en `pr.notificaciones`, con la huella del token como clave (no el token). Si la reserva se cancela, cambia de estado o se borra, se cancela el recordatorio.
+- Se guarda el id en `pr.notificaciones`, con la huella del token como clave (no el token). Si la reserva se cancela, se reembolsa o se borra, se cancela el recordatorio. El id solo se olvida si el sistema confirmó la cancelación; si falla, se reintenta en la próxima reconciliación.
+- El permiso solo se pide cuando hay una confirmación real que avisar y no hay un pago con el navegador abierto. Los recordatorios de reservas viejas no lo piden: si ya está concedido se programan; si nunca se respondió, se programan en la reconciliación siguiente a la próxima confirmación. Si no se puede saber el estado del permiso, no se cancela ni se programa nada.
 - Al abrir la app, `useMisReservas` reconcilia: programa los recordatorios que faltan de reservas confirmadas y borra los de reservas que ya no están confirmadas.
 - En la web no se programan notificaciones.
 

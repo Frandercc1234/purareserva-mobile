@@ -192,7 +192,16 @@
     "sinConexionCancelar": "Sin conexión: conectate a internet para cancelar la reserva.",
     "cancelarIncierto": "No pudimos confirmar si se canceló la reserva. Consultá el estado antes de volver a intentar.",
     "consultarEstado": "Consultar el estado",
-    "recordatorioSeProgramara": "Recordatorio: se programará para el día antes de la salida, a las 18:00.",
-    "sinRecordatorio": "Esta reserva no tiene recordatorio."
+    "recordatorioSeProgramara": "Recordatorio: se programará para el {fecha}.",
+    "recordatorioProgramado": "Recordatorio programado para el {fecha}.",
+    "recordatorioSinPermiso": "No vas a recibir recordatorio: las notificaciones de la app están desactivadas.",
+    "recordatorioPaso": "Esta reserva ya no tiene recordatorio: la hora del aviso (el día antes a las 18:00) ya pasó.",
+    "recordatorioWeb": "La versión web no tiene recordatorios."
+  },
+  "Notificaciones": {
+    "canal": "Reservas",
+    "confirmada": "Reserva confirmada: {tour}, {fecha}",
+    "recordatorioTitulo": "Mañana: {tour}",
+    "recordatorioCuerpo": "Salida a las {hora}. Punto de encuentro: {punto}."
   }
 }

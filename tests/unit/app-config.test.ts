@@ -48,4 +48,11 @@ describe('app.config', () => {
     ) as [string, { android: { usesCleartextTraffic: boolean } }];
     expect(plugin[1].android.usesCleartextTraffic).toBe(true);
   });
+
+  it('notificaciones solo locales: sin push remoto', () => {
+    const plugin = (cargarConfig().plugins ?? []).find(
+      (p) => Array.isArray(p) && p[0] === 'expo-notifications',
+    ) as [string, { enableRemoteNotifications: boolean }];
+    expect(plugin[1].enableRemoteNotifications).toBe(false);
+  });
 });

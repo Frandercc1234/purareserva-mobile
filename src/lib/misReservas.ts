@@ -81,11 +81,17 @@ export function etiquetaDeposito(
     : t('ReservaPagina.deposito', {}, idioma);
 }
 
-export function nombreTour(r: ReservaGuardada, idioma: Idioma): string {
+export function nombreTour(
+  r: Pick<ReservaGuardada, 'tour'>,
+  idioma: Idioma,
+): string {
   return idioma === 'en' ? r.tour.nombre_en : r.tour.nombre_es;
 }
 
-export function puntoEncuentro(r: ReservaGuardada, idioma: Idioma): string {
+export function puntoEncuentro(
+  r: Pick<ReservaGuardada, 'tour'>,
+  idioma: Idioma,
+): string {
   return idioma === 'en' && r.tour.punto_encuentro_en
     ? r.tour.punto_encuentro_en
     : r.tour.punto_encuentro;

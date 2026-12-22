@@ -13,9 +13,13 @@ import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { precargarMisReservas } from '@/hooks/useMisReservas';
-import { agregarToken, type EsFinal } from '@/lib/almacen';
+import { agregarToken, type EsFinal, huellaToken } from '@/lib/almacen';
 import { ApiError, consultarReservas, crearReserva } from '@/lib/api';
-import { alConfirmarReserva } from '@/lib/notificaciones';
+import {
+  alConfirmarReserva,
+  alGuardarReserva,
+  marcarPagoEnCurso,
+} from '@/lib/notificaciones';
 import { prepararLugar } from '@/lib/reservar';
 import type { ReservaInput } from '@/lib/validaciones';
 
@@ -128,11 +132,20 @@ export function usePagoReserva({ onSalidaNoDisponible, onCampos }: Opciones) {
     quitarOyentes.current = null;
   }, []);
 
+  // Marca de "navegador de pago abierto" para no pedir el permiso de notificaciones
+  // encima de Stripe Checkout. Se limpia al volver del pago y siempre al desmontar.
+  const marca = useRef({});
+  const pagoAbierto = useCallback((abierto: boolean) => {
+    marcarPagoEnCurso(marca.current, abierto);
+  }, []);
+
   useEffect(() => {
     vivo.current = true;
+    const dueno = marca.current;
     return () => {
       vivo.current = false;
       detenerConsulta();
+      marcarPagoEnCurso(dueno, false);
     };
   }, [detenerConsulta]);
 
@@ -145,6 +158,8 @@ export function usePagoReserva({ onSalidaNoDisponible, onCampos }: Opciones) {
     const actual = pago.current;
     if (!actual) return;
     detenerConsulta();
+    // Volvió del pago (en todas las plataformas la consulta empieza al volver).
+    pagoAbierto(false);
     const gen = generacion.current;
     setFase('esperando');
 
@@ -165,7 +180,8 @@ export function usePagoReserva({ onSalidaNoDisponible, onCampos }: Opciones) {
       if (reserva?.estado === 'confirmada') {
         detenerConsulta();
         setFase('confirmada');
-        alConfirmarReserva(reserva);
+        // Permiso (la primera vez), aviso y recordatorio. Nunca rechaza ni afecta el pago.
+        void alConfirmarReserva(reserva);
         // Mis reservas queda cargada con el estado nuevo (si falla, no pasa nada).
         precargarSinErrores(queryClient);
         return;
@@ -178,7 +194,7 @@ export function usePagoReserva({ onSalidaNoDisponible, onCampos }: Opciones) {
       temporizador.current = setTimeout(() => void paso(), INTERVALO_CONSULTA);
     };
     void paso();
-  }, [detenerConsulta, queryClient]);
+  }, [detenerConsulta, pagoAbierto, queryClient]);
 
   /**
    * La consulta empieza cuando el usuario vuelve a la app:
@@ -252,17 +268,22 @@ export function usePagoReserva({ onSalidaNoDisponible, onCampos }: Opciones) {
     if (!esIOS) esperarRegreso();
     const gen = generacion.current;
     let resultado: { type: string } | null = null;
+    pagoAbierto(true);
     try {
       resultado = await WebBrowser.openBrowserAsync(actual.url);
     } catch {
       // No se pudo abrir: se consulta igual y la pantalla deja reabrirlo.
+    } finally {
+      // iOS: resolvió porque el navegador se cerró. Android: si se abrió sigue abierto y
+      // la marca se limpia al volver (consultarEstado); si no se abrió, también.
+      if (esIOS || resultado?.type !== 'opened') pagoAbierto(false);
     }
     if (!vivo.current || gen !== generacion.current) return;
     // iOS: el navegador ya se cerró ('cancel' o 'dismiss'): siempre se consulta, con 60 s
     // nuevos (consultarEstado corta cualquier consulta anterior: un solo bucle).
     // Android ('opened'): espera a AppState. Si no se pudo abrir, se consulta ahora.
     if (esIOS || resultado?.type !== 'opened') consultarEstado();
-  }, [consultarEstado, detenerConsulta, esperarRegreso]);
+  }, [consultarEstado, detenerConsulta, esperarRegreso, pagoAbierto]);
 
   /** Guarda el token. true si quedó guardado. */
   const guardarToken = useCallback(async () => {
@@ -274,6 +295,9 @@ export function usePagoReserva({ onSalidaNoDisponible, onCampos }: Opciones) {
       if (vivo.current) setFase('sinGuardar');
       return false;
     }
+    // Anota (por huella, sin token) que la confirmación todavía no se avisó: si llega
+    // cuando esta pantalla ya no está abierta, la avisa la reconciliación. Nunca rechaza.
+    void alGuardarReserva(huellaToken(actual.token));
     // Sin esperar: el pago se abre enseguida y un error de la precarga no lo afecta.
     precargarSinErrores(queryClient);
     return true;

@@ -192,7 +192,16 @@
     "sinConexionCancelar": "You're offline: connect to the internet to cancel the booking.",
     "cancelarIncierto": "We couldn't confirm whether the booking was cancelled. Check its status before trying again.",
     "consultarEstado": "Check status",
-    "recordatorioSeProgramara": "Reminder: it will be scheduled for the day before departure, at 6:00 PM.",
-    "sinRecordatorio": "This booking has no reminder."
+    "recordatorioSeProgramara": "Reminder: it will be scheduled for {fecha}.",
+    "recordatorioProgramado": "Reminder scheduled for {fecha}.",
+    "recordatorioSinPermiso": "You won't get a reminder: notifications are turned off for this app.",
+    "recordatorioPaso": "This booking no longer has a reminder: the reminder time (6:00 PM the day before) has passed.",
+    "recordatorioWeb": "The web version doesn't have reminders."
+  },
+  "Notificaciones": {
+    "canal": "Bookings",
+    "confirmada": "Booking confirmed: {tour}, {fecha}",
+    "recordatorioTitulo": "Tomorrow: {tour}",
+    "recordatorioCuerpo": "Departs at {hora}. Meeting point: {punto}."
   }
 }

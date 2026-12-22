@@ -6,7 +6,6 @@ import {
   type ReservaGuardada,
   sinToken,
 } from '@/lib/misReservas';
-import { estadoRecordatorio } from '@/lib/notificaciones';
 import { contieneToken } from '@/lib/query';
 import { reservaMovil, TOKEN } from '../componentes/pago';
 
@@ -81,27 +80,5 @@ describe('etiquetaReserva', () => {
     expect(etiquetaReserva(r, 'en')).toMatch(
       /^Confirmed\. Rincón Canopy, Aventuras Rincón, Tuesday, December 22, 10:30\sAM, 2 people$/,
     );
-  });
-});
-
-describe('estadoRecordatorio (provisorio hasta el paso 11)', () => {
-  const ahora = Date.parse('2026-12-21T12:00:00Z');
-  it('solo las confirmadas con la salida por delante', () => {
-    const futura = '2026-12-22T16:30:00Z';
-    expect(
-      estadoRecordatorio({ estado: 'confirmada', inicia_en: futura }, ahora),
-    ).toBe('seProgramara');
-    expect(
-      estadoRecordatorio(
-        { estado: 'pendiente_pago', inicia_en: futura },
-        ahora,
-      ),
-    ).toBe('sin');
-    expect(
-      estadoRecordatorio(
-        { estado: 'confirmada', inicia_en: '2026-12-20T16:30:00Z' },
-        ahora,
-      ),
-    ).toBe('sin');
   });
 });

@@ -39,7 +39,11 @@ let mockConectado = true;
 jest.mock('@/hooks/useConexion', () => ({
   useConexion: () => mockConectado,
 }));
-jest.mock('@/lib/notificaciones', () => ({ alConfirmarReserva: jest.fn() }));
+jest.mock('@/lib/notificaciones', () => ({
+  alConfirmarReserva: jest.fn(async () => undefined),
+  alGuardarReserva: jest.fn(async () => undefined),
+  marcarPagoEnCurso: jest.fn(),
+}));
 // La precarga de Mis reservas se prueba de punta a punta en PrecargaMisReservas.test.tsx.
 // Acá se simula para que no sume llamadas a /consultar al bucle de estado del pago.
 jest.mock('@/hooks/useMisReservas', () => ({

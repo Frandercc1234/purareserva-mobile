@@ -23,10 +23,20 @@ import {
   RefreshControl,
   type RefreshControlProps,
 } from 'react-native';
-import { CLAVE_TOKENS, esTokenValido, huellaTokens } from '@/lib/almacen';
+import * as Notifications from 'expo-notifications';
+import {
+  CLAVE_TOKENS,
+  esTokenValido,
+  huellaToken,
+  huellaTokens,
+} from '@/lib/almacen';
 import { cambiarIdioma } from '@/lib/i18n';
 import { sinToken } from '@/lib/misReservas';
 import * as notificaciones from '@/lib/notificaciones';
+import {
+  CLAVE_NOTIFICACIONES,
+  esperarNotificaciones,
+} from '@/lib/notificaciones';
 import { CLAVE_QUERY, opcionesDeshidratar, persister } from '@/lib/query';
 import type { ReservaMovil } from '@/types/reserva';
 import MisReservas from '../../app/(tabs)/reservas';
@@ -41,6 +51,16 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 jest.mock('@react-native-community/netinfo', () =>
   require('@react-native-community/netinfo/jest/netinfo-mock.js'),
+);
+// FlatList real: después de cada cambio de datos, VirtualizedList programa un
+// `setTimeout` de 50 ms (`_scheduleCellsToRenderUpdate`) que hace setState. Bajo carga
+// (toda la suite en paralelo) ese temporizador se disparaba mientras findBy/waitFor
+// esperaban con temporizadores reales (fuera de act) o en el `setImmediate` de la limpieza
+// de RNTL, y React avisaba "not wrapped in act". Estas pruebas no prueban la
+// virtualización: se usa una lista sin temporizadores que renderiza todo de una vez, con
+// las mismas props que usa la pantalla (encabezado, vacío, separador, RefreshControl).
+jest.mock('react-native/Libraries/Lists/FlatList', () =>
+  require('../simulados/lista-sin-temporizadores'),
 );
 let mockConectado = true;
 jest.mock('@/hooks/useConexion', () => ({
@@ -120,6 +140,19 @@ async function mostrar(pantalla: ReactElement) {
   await render(
     <QueryClientProvider client={cliente}>{pantalla}</QueryClientProvider>,
   );
+}
+
+/**
+ * Espera el estado final del detalle: que termine la fila de notificaciones
+ * (reconciliación) y el recálculo del estado del recordatorio que esta dispara. No es un
+ * tiempo fijo: `esperarNotificaciones` resuelve cuando la fila queda vacía y el
+ * `setImmediate` deja terminar las promesas ya resueltas, todo dentro de act.
+ */
+async function asentar() {
+  await act(async () => {
+    await esperarNotificaciones();
+    await new Promise((r) => setImmediate(r));
+  });
 }
 
 let consola: jest.SpyInstance[];
@@ -286,6 +319,35 @@ describe('Mis reservas', () => {
     espia.mockRestore();
   });
 
+  it('una confirmación que llegó sin la pantalla de pago se avisa una vez al abrir', async () => {
+    // Se salió con "Ver mis reservas" mientras estaba pendiente (la pantalla de pago la
+    // anotó por huella) y el pago se confirmó después.
+    await AsyncStorage.setItem(
+      CLAVE_NOTIFICACIONES,
+      JSON.stringify({ [huellaToken(TOKEN)]: { confirmacionAvisada: false } }),
+    );
+    guardarTokens([TOKEN, TOKEN_PENDIENTE]);
+    await mostrar(<MisReservas />);
+    await screen.findByText('Catamarán al atardecer');
+    const avisos = () =>
+      (Notifications.scheduleNotificationAsync as jest.Mock).mock.calls.filter(
+        ([s]) => String(s.identifier).startsWith('confirmacion-'),
+      );
+    await waitFor(() => expect(avisos()).toHaveLength(1));
+    // Al volver a consultar no se repite.
+    await act(async () => {
+      await cliente.refetchQueries({ queryKey: ['mis-reservas'] });
+    });
+    await waitFor(async () =>
+      expect(
+        JSON.parse((await AsyncStorage.getItem(CLAVE_NOTIFICACIONES))!)[
+          huellaToken(TOKEN)
+        ].confirmacionAvisada,
+      ).toBe(true),
+    );
+    expect(avisos()).toHaveLength(1);
+  });
+
   it('no reconcilia con la caché si la consulta falla', async () => {
     const espia = jest.spyOn(notificaciones, 'reconciliarRecordatorios');
     guardarTokens([TOKEN]);
@@ -438,9 +500,11 @@ describe('Detalle de reserva', () => {
     expect(await screen.findByLabelText('Confirmada')).toBeOnTheScreen();
     expect(screen.getByText('Entrada principal del parque')).toBeOnTheScreen();
     expect(screen.getByText('Depósito pagado')).toBeOnTheScreen();
+    // La reconciliación (con expo-notifications simulado) lo programa para el día antes
+    // a las 18:00 de Costa Rica.
     expect(
-      screen.getByText(
-        'Recordatorio: se programará para el día antes de la salida, a las 18:00.',
+      await screen.findByText(
+        'Recordatorio programado para el martes, 29 de diciembre, 18:00.',
       ),
     ).toBeOnTheScreen();
     expect(
@@ -449,6 +513,7 @@ describe('Detalle de reserva', () => {
     expect(
       screen.getByRole('button', { name: 'Cancelar reserva' }),
     ).toBeEnabled();
+    await asentar();
   });
 
   it('pendiente de pago: nota por estado y sin botón de cancelar', async () => {
@@ -461,6 +526,7 @@ describe('Detalle de reserva', () => {
     expect(
       screen.queryByRole('button', { name: 'Cancelar reserva' }),
     ).toBeNull();
+    await asentar();
   });
 
   it('token no guardado que no existe: "No encontramos esa reserva"', async () => {
@@ -476,6 +542,7 @@ describe('Detalle de reserva', () => {
       .getAll()
       .find((q) => q.queryKey[0] === 'reserva');
     expect(suelta?.meta?.persist).toBe(false);
+    await asentar();
   });
 
   it('token con formato inválido: "No encontramos esa reserva" sin llamar a la red', async () => {
@@ -487,6 +554,7 @@ describe('Detalle de reserva', () => {
     // Deja terminar la lectura de tokens que igual hace el hook.
     await act(() => new Promise((ok) => setTimeout(ok, 20)));
     expect(fetchMock).not.toHaveBeenCalled();
+    await asentar();
   });
 
   it('con datos provisorios sin esa reserva no dice "No encontramos esa reserva"', async () => {
@@ -502,6 +570,7 @@ describe('Detalle de reserva', () => {
     await mostrar(<PantallaReserva />);
     expect(await screen.findByText('Sin conexión')).toBeOnTheScreen();
     expect(screen.queryByText('No encontramos esa reserva')).toBeNull();
+    await asentar();
   });
 
   it('sin conexión: muestra lo guardado y el botón de cancelar queda deshabilitado', async () => {
@@ -527,6 +596,7 @@ describe('Detalle de reserva', () => {
       ),
     ).toBeOnTheScreen();
     expect(fetchMock).not.toHaveBeenCalled();
+    await asentar();
   });
 });
 

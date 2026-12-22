@@ -31,6 +31,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     'expo-router',
+    // Solo notificaciones locales (paso 11): sin el entitlement de push de iOS. Expo Go no
+    // usa plugins; esto solo cuenta en el APK (prebuild), que tampoco usa push remoto.
+    ['expo-notifications', { enableRemoteNotifications: false }],
     [
       'expo-splash-screen',
       {

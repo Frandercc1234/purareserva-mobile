@@ -98,7 +98,8 @@ export function CancelarReserva({
     setResultado(null);
     try {
       const r = await cancelarReserva(token);
-      alCancelarReserva(reserva.huella);
+      // Cancela el recordatorio. Nunca rechaza ni afecta la cancelación.
+      void alCancelarReserva(reserva.huella);
       mostrar({
         texto: t(
           r.reembolso

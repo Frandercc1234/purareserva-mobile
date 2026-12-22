@@ -82,7 +82,8 @@ function opcionesMisReservas(tokens: readonly string[]) {
       const reservas = (await consultarReservas([...tokens])).map(sinToken);
       // Reconciliación de recordatorios (paso 11): solo acá, después de una respuesta
       // exitosa del servidor; nunca con datos de la caché restaurada ni tras un error.
-      reconciliarRecordatorios(reservas);
+      // No se espera: no demora la lista y nunca rechaza.
+      void reconciliarRecordatorios(reservas);
       return reservas;
     },
   };

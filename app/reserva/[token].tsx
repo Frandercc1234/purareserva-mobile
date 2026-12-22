@@ -14,6 +14,7 @@ import {
 } from '@/components/ui';
 import { estadoCarga } from '@/hooks/estadoCarga';
 import { useConexion } from '@/hooks/useConexion';
+import { useEstadoRecordatorio } from '@/hooks/useEstadoRecordatorio';
 import { invalidarReservas, useReserva } from '@/hooks/useMisReservas';
 import { useInsetSuperior } from '@/hooks/useZonaSegura';
 import { t, useIdioma } from '@/lib/i18n';
@@ -25,7 +26,7 @@ import {
   textoEstado,
   varianteEstado,
 } from '@/lib/misReservas';
-import { estadoRecordatorio } from '@/lib/notificaciones';
+import { textoRecordatorio } from '@/lib/notificaciones';
 import { enlaceWhatsApp } from '@/lib/texto';
 
 export default function PantallaReserva() {
@@ -38,6 +39,10 @@ export default function PantallaReserva() {
   const { bottom } = useSafeAreaInsets();
   const conectado = useConexion();
   const { reserva, consulta, refrescar } = useReserva(token);
+  // Antes de los return tempranos (regla de hooks). Sin reserva no muestra nada.
+  const recordatorio = useEstadoRecordatorio(
+    reserva ?? { huella: '', estado: 'expirada', inicia_en: '' },
+  );
 
   const estado = estadoCarga({ ...consulta, data: reserva });
 
@@ -88,7 +93,7 @@ export default function PantallaReserva() {
   }
 
   const nota = notaEstado(reserva.estado, idioma);
-  const recordatorio = estadoRecordatorio(reserva);
+  const textoAviso = recordatorio ? textoRecordatorio(recordatorio) : null;
   const whatsapp = reserva.negocio.whatsapp;
 
   return (
@@ -140,14 +145,12 @@ export default function PantallaReserva() {
           </Text>
         </View>
 
-        {reserva.estado === 'confirmada' ? (
+        {reserva.estado === 'confirmada' && textoAviso ? (
           <Text
             className="font-body text-cuerpo text-texto-suave"
             testID="estado-recordatorio"
           >
-            {recordatorio === 'seProgramara'
-              ? t('MisReservas.recordatorioSeProgramara', {}, idioma)
-              : t('MisReservas.sinRecordatorio', {}, idioma)}
+            {textoAviso}
           </Text>
         ) : null}
 

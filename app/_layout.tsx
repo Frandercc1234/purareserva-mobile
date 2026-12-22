@@ -14,6 +14,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { BannerSinConexion } from '@/components/ui';
 import { cargarIdioma } from '@/lib/i18n';
+import { configurarNotificaciones } from '@/lib/notificaciones';
 import {
   MAX_EDAD_CACHE,
   opcionesDeshidratar,
@@ -23,6 +24,8 @@ import {
 } from '@/lib/query';
 
 SplashScreen.preventAutoHideAsync();
+// Notificaciones locales con la app abierta: se muestran como banner. En la web no hace nada.
+configurarNotificaciones();
 
 export default function RootLayout() {
   const [cargadas, errorFuentes] = useFonts({
