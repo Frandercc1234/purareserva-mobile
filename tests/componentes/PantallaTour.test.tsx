@@ -204,4 +204,93 @@ describe('Pantalla del tour', () => {
 
     expect(screen.getByRole('button', { name: 'Reservar' })).toBeDisabled();
   });
+
+  describe('parámetros del enlace (deep link)', () => {
+    const seleccionada = () =>
+      screen.queryAllByRole('radio', { selected: true });
+
+    it('control positivo: una salida válida con cupo se preselecciona', async () => {
+      mockParams = { salida: 's2' };
+      await render(<PantallaTour />);
+
+      expect(seleccionada()).toHaveLength(1);
+      expect(screen.getByRole('button', { name: 'Reservar' })).toBeEnabled();
+    });
+
+    it('una salida del enlace que no existe no se preselecciona', async () => {
+      mockParams = { salida: 'no-existe', personas: '2' };
+      await render(<PantallaTour />);
+
+      expect(screen.getByRole('button', { name: 'Reservar' })).toBeDisabled();
+      expect(seleccionada()).toHaveLength(0);
+      expect(screen.getByTestId('personas-valor')).toHaveTextContent('2');
+    });
+
+    it.each(['abc', 'NaN', '', '0', '-4'])(
+      'personas inválidas (%p) se corrigen a 1',
+      async (personas) => {
+        mockParams = { personas };
+        await render(<PantallaTour />);
+
+        expect(screen.getByTestId('personas-valor')).toHaveTextContent('1');
+      },
+    );
+
+    it('personas mayor que el cupo de la salida se corrige al cupo', async () => {
+      mockParams = { salida: 's1', personas: '9' }; // s1 tiene 5 libres
+      await render(<PantallaTour />);
+
+      expect(screen.getByTestId('personas-valor')).toHaveTextContent('5');
+      expect(screen.getByText('Máximo 5')).toBeOnTheScreen();
+    });
+
+    it('personas mayor que 50 sin salida se corrige a 50', async () => {
+      mockParams = { personas: '999' };
+      await render(<PantallaTour />);
+
+      expect(screen.getByTestId('personas-valor')).toHaveTextContent('50');
+    });
+
+    it('salida agotada con personas válidas conserva las personas pero no preselecciona', async () => {
+      mockParams = { salida: 's3', personas: '4' };
+      await render(<PantallaTour />);
+
+      expect(seleccionada()).toHaveLength(0);
+      expect(screen.getByTestId('personas-valor')).toHaveTextContent('4');
+    });
+
+    it('un segundo enlace al mismo tour reemplaza lo elegido a mano', async () => {
+      const user = userEvent.setup();
+      mockParams = { salida: 's1', personas: '2' };
+      const { rerender } = await render(<PantallaTour />);
+      expect(seleccionada()).toHaveLength(1);
+
+      // El usuario toca "+" y elige otra salida.
+      await user.press(screen.getByTestId('personas-mas'));
+      await user.press(
+        screen.getByRole('radio', { name: '10:30, 10 cupos libres' }),
+      );
+      expect(screen.getByTestId('personas-valor')).toHaveTextContent('3');
+
+      // Llega otro enlace al mismo tour.
+      mockParams = { salida: 's4', personas: '1' };
+      await rerender(<PantallaTour />);
+
+      expect(
+        screen.getByRole('radio', { name: /^10:30, 1 cupo libre/ }),
+      ).toBeSelected();
+      expect(seleccionada()).toHaveLength(1);
+      expect(screen.getByTestId('personas-valor')).toHaveTextContent('1');
+    });
+
+    it('sin cambio de enlace, lo elegido a mano se conserva al re-renderizar', async () => {
+      const user = userEvent.setup();
+      mockParams = { salida: 's1' };
+      const { rerender } = await render(<PantallaTour />);
+      await user.press(screen.getByTestId('personas-mas'));
+      await rerender(<PantallaTour />);
+
+      expect(screen.getByTestId('personas-valor')).toHaveTextContent('2');
+    });
+  });
 });

@@ -1,3 +1,5 @@
+import { existsSync } from 'fs';
+import { join } from 'path';
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 function cargarConfig(variante?: string): ExpoConfig {
@@ -54,5 +56,17 @@ describe('app.config', () => {
       (p) => Array.isArray(p) && p[0] === 'expo-notifications',
     ) as [string, { enableRemoteNotifications: boolean }];
     expect(plugin[1].enableRemoteNotifications).toBe(false);
+  });
+
+  // Deep links (paso 12): Expo Router resuelve purareserva://tour/a/b y
+  // exp://<ip>:8081/--/tour/a/b a la ruta de archivo app/tour/[negocio]/[tour].tsx;
+  // lo que no tiene archivo cae en app/+not-found.tsx.
+  it('el esquema purareserva y las rutas de deep link existen', () => {
+    expect(cargarConfig().scheme).toBe('purareserva');
+    const app = join(__dirname, '..', '..', 'app');
+    expect(existsSync(join(app, 'tour', '[negocio]', '[tour].tsx'))).toBe(true);
+    expect(existsSync(join(app, '+not-found.tsx'))).toBe(true);
+    // No hay una ruta comodín que se coma las desconocidas antes que +not-found.
+    expect(existsSync(join(app, '[...rest].tsx'))).toBe(false);
   });
 });

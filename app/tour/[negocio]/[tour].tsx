@@ -62,7 +62,7 @@ function Dato({
   );
 }
 
-export default function PantallaTour() {
+function ContenidoTour() {
   const {
     negocio: negocioSlug,
     tour: tourSlug,
@@ -289,4 +289,14 @@ export default function PantallaTour() {
       ) : null}
     </View>
   );
+}
+
+// Un deep link nuevo al mismo tour (otros ?salida o ?personas) debe mandar sobre lo que el
+// usuario eligió antes: la `key` descarta la selección local cuando cambian esos parámetros.
+export default function PantallaTour() {
+  const { salida, personas } = useLocalSearchParams<{
+    salida?: string;
+    personas?: string;
+  }>();
+  return <ContenidoTour key={`${salida ?? ''}|${personas ?? ''}`} />;
 }
