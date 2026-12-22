@@ -61,7 +61,7 @@
     "quitarUna": "Quitar una persona",
     "sumarUna": "Sumar una persona",
     "cantPersonas": "{n, plural, one {# persona} other {# personas}}",
-    "avisoPrueba": "Modo de prueba: no se cobra dinero real. En la página de pago usá la tarjeta 4242 4242 4242 4242, cualquier fecha futura y cualquier CVC.",
+    "avisoPrueba": "Modo de prueba: no se cobra dinero real. En la página de pago usá la tarjeta 4242 4242 4242 4242, cualquier fecha futura y cualquier CVC. Es una demo pública: conviene usar un nombre, un email y un teléfono inventados.",
     "sinConexionPagar": "Sin conexión: conectate a internet para pagar el depósito.",
     "incierto": "No pudimos confirmar si se creó la reserva. Revisá tu conexión antes de volver a intentar: si ya se creó, intentar de nuevo retiene otros cupos durante 30 minutos.",
     "noSeGuardo": "La reserva se creó, pero no pudimos guardarla en este teléfono, así que no abrimos el pago. Tocá «Guardar y abrir el pago» para intentarlo de nuevo. Si no pagás, los cupos se liberan solos en unos 30 minutos.",
@@ -222,5 +222,58 @@
     "noPudoTerminar": "El asistente no pudo terminar la respuesta.",
     "reservar": "Reservar",
     "proxima": "Próxima salida: {fecha} · {cupos}"
+  },
+  "Operador": {
+    "proximos": "Próximos 7 días",
+    "verReservas": "Ver reservas",
+    "cerrarSesion": "Cerrar sesión",
+    "ocupados": "{n} de {cupo} ocupados",
+    "ocupacion": "Ocupación",
+    "sinSalidas": "No tenés salidas en los próximos 7 días",
+    "sinNegocio": "Tu cuenta todavía no tiene un negocio. Se crea desde el panel web.",
+    "errorCarga": "No pudimos cargar tu agenda.",
+    "noSeActualizo": "No se pudo actualizar. Mostrando lo último guardado.",
+    "login": {
+      "titulo": "Entrá a tu panel",
+      "explicacion": "Esta sección es para dueños de operadoras. Entrá con el mismo correo y contraseña del panel web. Acá solo podés mirar tu agenda y tus reservas.",
+      "email": "Correo electrónico",
+      "password": "Contraseña",
+      "mostrar": "Mostrar contraseña",
+      "ocultar": "Ocultar contraseña",
+      "entrar": "Entrar",
+      "entrando": "Entrando…",
+      "sinConexion": "Sin conexión: conectate a internet para entrar.",
+      "revisar": "Revisá: {campos}",
+      "sesionVencida": "Tu sesión venció. Entrá de nuevo.",
+      "errores": {
+        "email": "Ingresá un correo válido",
+        "password": "Ingresá tu contraseña",
+        "CREDENCIALES": "Email o contraseña incorrectos",
+        "SIN_CONEXION": "Sin conexión. Revisá tu internet e intentá de nuevo.",
+        "DESCONOCIDO": "Algo salió mal. Intentá de nuevo."
+      }
+    },
+    "prueba": {
+      "titulo": "Usuarios de prueba",
+      "texto": "Cuentas de la demo, solo para mirar:",
+      "dueno1": "dueno1@test.com · Aventuras Rincón",
+      "dueno2": "dueno2@test.com · Mar y Sol Tamarindo",
+      "password": "Contraseña de las dos: Prueba123!"
+    },
+    "reservas": {
+      "titulo": "Reservas del negocio",
+      "filtrarPor": "Filtrar por estado",
+      "vacio": "No hay reservas con ese estado",
+      "errorCarga": "No pudimos cargar las reservas.",
+      "deposito": "Depósito {monto}",
+      "filtros": {
+        "todas": "Todas",
+        "confirmada": "Confirmadas",
+        "pendiente_pago": "Pendientes",
+        "cancelada": "Canceladas",
+        "reembolsada": "Reembolsadas",
+        "expirada": "Expiradas"
+      }
+    }
   }
 }

@@ -5,6 +5,8 @@ import { useSalida } from '@/hooks/useSalida';
 
 // Supabase simulado: se cuenta cuántas veces el hook real llega a la base.
 const mockFrom = jest.fn();
+const mockEq = jest.fn();
+const mockGt = jest.fn();
 jest.mock('@/lib/supabase', () => ({
   obtenerSupabase: () => ({ from: mockFrom }),
 }));
@@ -26,11 +28,13 @@ describe('useSalida (hook real)', () => {
   beforeEach(() => {
     mockFrom.mockReset();
     // Cadena que termina sin fila: la salida "no existe".
-    mockFrom.mockReturnValue({
-      select: () => ({
-        eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }),
-      }),
-    });
+    const cadena = {
+      select: () => cadena,
+      eq: mockEq.mockImplementation(() => cadena),
+      gt: mockGt.mockImplementation(() => cadena),
+      maybeSingle: async () => ({ data: null, error: null }),
+    };
+    mockFrom.mockReturnValue(cadena);
   });
 
   it('con habilitada=false no consulta la base', async () => {
@@ -49,5 +53,8 @@ describe('useSalida (hook real)', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(mockFrom).toHaveBeenCalledWith('salidas_ocupacion');
     expect(result.current.data).toBeNull();
+    // Con sesión de dueño, RLS también deja ver sus salidas canceladas y pasadas.
+    expect(mockEq).toHaveBeenCalledWith('estado', 'programada');
+    expect(mockGt).toHaveBeenCalledWith('inicia_en', expect.any(String));
   });
 });

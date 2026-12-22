@@ -5,5 +5,10 @@ module.exports = {
     '^@/(.*)$': '<rootDir>/src/$1',
   },
   testMatch: ['<rootDir>/tests/**/*.test.{ts,tsx}'],
-  testPathIgnorePatterns: ['/node_modules/', '/.claude/'],
+  // Las de integración corren aparte (jest.integracion.config.js): necesitan Supabase local.
+  testPathIgnorePatterns: [
+    '/node_modules/',
+    '/.claude/',
+    '/tests/integracion/',
+  ],
 };

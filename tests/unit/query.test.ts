@@ -30,6 +30,14 @@ describe('contieneToken', () => {
 });
 
 describe('opcionesDeshidratar (lo que se guarda en pr.query)', () => {
+  it('guarda la agenda, nunca las reservas del operador (aunque falte meta)', () => {
+    const cliente = new QueryClient();
+    cliente.setQueryData(['agenda', 'u', 'n'], [{ tour_nombre: 'Canopy' }]);
+    cliente.setQueryData(['reservas-operador', 'u', 'n', 'todas'], []);
+    const { queries } = dehydrate(cliente, opcionesDeshidratar);
+    expect(queries.map((q) => q.queryKey[0])).toEqual(['agenda']);
+  });
+
   it('deja afuera consultas con tokens, meta persist:false y mutaciones', async () => {
     const cliente = new QueryClient();
     cliente.setQueryData(['tours'], [{ nombre_es: 'Canopy en el Rincón' }]);

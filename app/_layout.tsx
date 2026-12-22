@@ -22,6 +22,7 @@ import {
   queryClient,
   VERSION_CACHE,
 } from '@/lib/query';
+import { borrarDatosAjenos, instalarSesion } from '@/lib/sesion';
 
 SplashScreen.preventAutoHideAsync();
 // Notificaciones locales con la app abierta: se muestran como banner. En la web no hace nada.
@@ -42,6 +43,9 @@ export default function RootLayout() {
       .finally(() => setIdiomaListo(true));
   }, []);
 
+  // Sesión del dueño: eventos de Supabase Auth y renovación según AppState.
+  useEffect(() => instalarSesion(), []);
+
   useEffect(() => {
     // Si las fuentes fallan, la app abre igual con las del sistema.
     if ((cargadas || errorFuentes) && idiomaListo) SplashScreen.hideAsync();
@@ -58,6 +62,8 @@ export default function RootLayout() {
         buster: VERSION_CACHE,
         dehydrateOptions: opcionesDeshidratar,
       }}
+      // La caché guardada puede traer la agenda de una sesión que ya no existe.
+      onSuccess={borrarDatosAjenos}
     >
       <StatusBar style="dark" />
       <View className="flex-1 bg-hueso">

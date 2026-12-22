@@ -33,6 +33,33 @@ export const persister = createAsyncStoragePersister({
   key: CLAVE_QUERY,
 });
 
+/** Primer elemento de las queryKey del modo operador. El segundo es siempre el userId. */
+export const CLAVE_NEGOCIO_PROPIO = 'negocio-propio';
+export const CLAVE_AGENDA = 'agenda';
+export const CLAVE_RESERVAS_OPERADOR = 'reservas-operador';
+
+const CLAVES_OPERADOR: readonly unknown[] = [
+  CLAVE_NEGOCIO_PROPIO,
+  CLAVE_AGENDA,
+  CLAVE_RESERVAS_OPERADOR,
+];
+
+/**
+ * Borra de la caché lo del modo operador, menos lo de `userId` (null: borra todo). Una
+ * consulta en vuelo se cancela al borrarla: su respuesta ya no vuelve a la caché. El
+ * persister reescribe `pr.query` sin esas consultas.
+ */
+export function borrarDatosOperador(
+  cliente: QueryClient,
+  userId: string | null,
+): void {
+  cliente.removeQueries({
+    predicate: ({ queryKey }) =>
+      CLAVES_OPERADOR.includes(queryKey[0]) &&
+      (userId === null || queryKey[1] !== userId),
+  });
+}
+
 /**
  * true si el valor tiene algo que parezca un token de reserva: una propiedad `token` o
  * `tokens`, o un texto con el formato exacto de un token. Puede dar falsos positivos (un
@@ -59,6 +86,7 @@ export function contieneToken(valor: unknown, profundidad = 0): boolean {
  * llegar a la caché, pero si llega, no se escribe en el teléfono):
  * - solo consultas terminadas con éxito (lo de siempre de TanStack Query);
  * - nunca las marcadas con `meta: { persist: false }`;
+ * - nunca las reservas del operador (nombres de clientes), aunque falte ese `meta`;
  * - nunca las que tengan un token en la clave o en los datos;
  * - nunca mutaciones: sus variables pueden llevar email y teléfono.
  * La consulta de estado del pago (cada 3 s) ni siquiera usa TanStack Query.
@@ -67,6 +95,7 @@ export const opcionesDeshidratar: DehydrateOptions = {
   shouldDehydrateQuery: (query) =>
     defaultShouldDehydrateQuery(query) &&
     query.meta?.persist !== false &&
+    query.queryKey[0] !== CLAVE_RESERVAS_OPERADOR &&
     !contieneToken(query.queryKey) &&
     !contieneToken(query.state.data),
   shouldDehydrateMutation: () => false,

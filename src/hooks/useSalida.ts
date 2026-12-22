@@ -39,10 +39,11 @@ export function salidaReservable(
 }
 
 /**
- * Datos públicos de una salida (RLS `salidas_publico`, `tours_publico` y
- * `negocios_publico`). `null` si no existe, no es visible o su tour o negocio no
- * están activos. Con `habilitada` en false no consulta (el asistente solo la pide
- * cuando hay una reserva escrita por consultar).
+ * Datos públicos de una salida. `null` si no existe, no está programada, ya empezó o su
+ * tour o negocio no están activos. Se filtra acá además de en RLS (`salidas_publico`): con
+ * sesión, el dueño también puede leer sus salidas canceladas y pasadas. Con `habilitada`
+ * en false no consulta (el asistente solo la pide cuando hay una reserva escrita por
+ * consultar).
  */
 export function useSalida(id: string, habilitada = true) {
   return useQuery({
@@ -57,6 +58,8 @@ export function useSalida(id: string, habilitada = true) {
         .from('salidas_ocupacion')
         .select('id, tour_id, negocio_id, inicia_en, cupo, ocupados, estado')
         .eq('id', id)
+        .eq('estado', 'programada')
+        .gt('inicia_en', new Date().toISOString())
         .maybeSingle();
       if (error) throw error;
       if (!s?.id || !s.inicia_en || !s.tour_id || !s.negocio_id) return null;
