@@ -188,7 +188,7 @@ Datos guardados en el teléfono:
 | Clave | Dónde | Contenido |
 |---|---|---|
 | `pr.tokens` | SecureStore (iOS, Android) o localStorage (web) | JSON `string[]`, máximo 20 tokens. Al pasar de 20 se borra el más viejo con estado final (`cancelada`, `reembolsada`, `expirada` o con salida pasada). |
-| `pr.notificaciones` | AsyncStorage | JSON `{ [token]: idNotificacion }` de los recordatorios programados. |
+| `pr.notificaciones` | AsyncStorage | JSON `{ [huella]: idNotificacion }` de los recordatorios programados. La clave es la huella corta del token (`huellaToken` en `almacen.ts`), nunca el token: AsyncStorage no está cifrado. Decidido por Frander el 21-dic (desvío del plano original, que usaba el token). |
 | `pr.idioma` | AsyncStorage | `es` o `en`. |
 | `pr.query` | AsyncStorage | Caché persistida de TanStack Query (tours, negocios, salidas y mis reservas). Sin tokens: las claves de query de reservas usan el hash corto del token, no el token. |
 | Sesión del dueño | AsyncStorage (opción `storage` de supabase-js) | Sesión de Supabase Auth. SecureStore tiene un límite de tamaño por valor que la sesión puede pasar. |
@@ -355,7 +355,7 @@ La caché se persiste con `maxAge` de 7 días. Sin conexión se muestra lo guard
 - **Permiso:** se pide la primera vez que una reserva queda confirmada, no al abrir la app. Si se niega, la reserva funciona igual y el detalle dice que no habrá recordatorio.
 - **Confirmación:** `scheduleNotificationAsync` con `trigger: null` (inmediata). Texto: "Reserva confirmada: <tour>, <fecha y hora>".
 - **Recordatorio:** el día anterior a la salida a las 18:00, hora de Costa Rica. La función pura `horaRecordatorio(iniciaEn: string): Date | null` devuelve `null` si esa hora ya pasó.
-- Se guarda el id en `pr.notificaciones`. Si la reserva se cancela, cambia de estado o se borra, se cancela el recordatorio.
+- Se guarda el id en `pr.notificaciones`, con la huella del token como clave (no el token). Si la reserva se cancela, cambia de estado o se borra, se cancela el recordatorio.
 - Al abrir la app, `useMisReservas` reconcilia: programa los recordatorios que faltan de reservas confirmadas y borra los de reservas que ya no están confirmadas.
 - En la web no se programan notificaciones.
 
@@ -816,6 +816,7 @@ Esta sección va también, tal cual, en el README.
 - **TalkBack sin probar.** No hay un teléfono Android para la prueba manual. Se probó VoiceOver en iPhone, y las etiquetas de accesibilidad se verifican con RNTL y Maestro.
 - **Maestro no cubre iOS.** Los flujos E2E corren solo en el emulador de Android. iOS se prueba a mano en un iPhone con Expo Go.
 - **En la versión web, los tokens de reserva quedan en localStorage.** El navegador no tiene un almacenamiento seguro como SecureStore. Quien tenga acceso a ese navegador puede ver y cancelar esas reservas. La versión web tampoco tiene notificaciones.
+- **En la versión web, el token también queda en la URL y en el historial.** La pantalla de detalle es `/reserva/<token>`, igual que el enlace del correo de la web, así que el token aparece en la barra de direcciones y en el historial del navegador. Quien tenga acceso a ese historial puede abrir y cancelar esa reserva. En iOS y Android el token solo aparece en la ruta interna de la app.
 - **Stripe en modo de prueba.** No se cobra dinero real. Se paga con la tarjeta 4242 4242 4242 4242.
 - **Sin Universal Links ni App Links verificados.** Los deep links usan el esquema `purareserva://` en el APK y `exp://` en Expo Go.
 - **El modo operador es de solo lectura.** Crear tours, programar salidas o cancelar como dueño se hace en el panel web.

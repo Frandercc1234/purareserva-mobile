@@ -8,6 +8,7 @@ import { persistQueryClientSave } from '@tanstack/react-query-persist-client';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import * as WebBrowser from 'expo-web-browser';
 import type { SalidaReserva } from '@/hooks/useSalida';
+import { huellaTokens } from '@/lib/almacen';
 import { cambiarIdioma, t } from '@/lib/i18n';
 import { CLAVE_QUERY, opcionesDeshidratar, persister } from '@/lib/query';
 import PantallaReservar from '../../app/reservar/[salida]';
@@ -128,6 +129,12 @@ describe('Pantalla de reservar', () => {
     );
     expect(deshidratada).toContain('Canopy en el Rincón');
     expect(deshidratada).not.toContain(TOKEN);
+    // La precarga dejó Mis reservas cargada con el estado nuevo, sin token.
+    await esperar();
+    expect(
+      cliente.getQueryData(['mis-reservas', huellaTokens([TOKEN])]),
+    ).toEqual([expect.objectContaining({ estado: 'confirmada' })]);
+    expect(deshidratada).toContain(huellaTokens([TOKEN]));
 
     // Y lo que de verdad escribe el persister en AsyncStorage (`pr.query`).
     await persistQueryClientSave({
@@ -147,6 +154,16 @@ describe('Pantalla de reservar', () => {
       expect(JSON.stringify(espia.mock.calls)).not.toContain(TOKEN);
       espia.mockRestore();
     }
+  });
+
+  it('sin confirmar, "Ver mis reservas" lleva a la pestaña como la confirmación', async () => {
+    await mostrar(salidaCanopy);
+    await llenarYPagar();
+    await esperar(60_000);
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Ver mis reservas' }),
+    );
+    expect(mockRouter.replace).toHaveBeenCalledWith('/reservas');
   });
 
   it('SIN_CUPO lleva al tour con el mensaje', async () => {

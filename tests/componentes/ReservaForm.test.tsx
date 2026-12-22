@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   act,
   fireEvent,
@@ -8,7 +9,9 @@ import {
 import * as SecureStore from 'expo-secure-store';
 import * as WebBrowser from 'expo-web-browser';
 import { AccessibilityInfo, AppState, Platform, TextInput } from 'react-native';
+import type { ReactElement } from 'react';
 import { ReservaForm } from '@/components/reserva/ReservaForm';
+import { precargarMisReservas } from '@/hooks/useMisReservas';
 import { CLAVE_TOKENS } from '@/lib/almacen';
 import { cambiarIdioma } from '@/lib/i18n';
 import { alConfirmarReserva } from '@/lib/notificaciones';
@@ -37,6 +40,11 @@ jest.mock('@/hooks/useConexion', () => ({
   useConexion: () => mockConectado,
 }));
 jest.mock('@/lib/notificaciones', () => ({ alConfirmarReserva: jest.fn() }));
+// La precarga de Mis reservas se prueba de punta a punta en PrecargaMisReservas.test.tsx.
+// Acá se simula para que no sume llamadas a /consultar al bucle de estado del pago.
+jest.mock('@/hooks/useMisReservas', () => ({
+  precargarMisReservas: jest.fn(async () => undefined),
+}));
 
 jest.useFakeTimers();
 
@@ -46,16 +54,26 @@ let servidor: ReturnType<typeof servidorSimulado>;
 let onSalidaNoDisponible: jest.Mock;
 let anunciar: jest.SpyInstance;
 let anunciarEnCola: jest.SpyInstance;
+let onVerReservas: jest.Mock;
+
+let cliente: QueryClient;
+
+/** usePagoReserva necesita un QueryClient (para la precarga de Mis reservas). */
+function conCliente(elemento: ReactElement) {
+  return <QueryClientProvider client={cliente}>{elemento}</QueryClientProvider>;
+}
 
 async function mostrar() {
   await render(
-    <ReservaForm
-      salida={salidaCanopy}
-      personasIniciales={2}
-      idioma="es"
-      onSalidaNoDisponible={onSalidaNoDisponible}
-      onVerReservas={jest.fn()}
-    />,
+    <QueryClientProvider client={cliente}>
+      <ReservaForm
+        salida={salidaCanopy}
+        personasIniciales={2}
+        idioma="es"
+        onSalidaNoDisponible={onSalidaNoDisponible}
+        onVerReservas={onVerReservas}
+      />
+    </QueryClientProvider>,
   );
 }
 
@@ -94,6 +112,8 @@ beforeEach(async () => {
   globalThis.fetch = servidor.fetchMock as unknown as typeof fetch;
   process.env.EXPO_PUBLIC_SITIO_URL = SITIO;
   onSalidaNoDisponible = jest.fn();
+  onVerReservas = jest.fn();
+  cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   anunciar = jest
     .spyOn(AccessibilityInfo, 'announceForAccessibility')
     .mockImplementation(() => {});
@@ -180,13 +200,15 @@ describe('ReservaForm', () => {
   it('las personas no pasan de los cupos libres', async () => {
     const user = userEvent.setup();
     await render(
-      <ReservaForm
-        salida={{ ...salidaCanopy, libres: 3 }}
-        personasIniciales={12}
-        idioma="es"
-        onSalidaNoDisponible={onSalidaNoDisponible}
-        onVerReservas={jest.fn()}
-      />,
+      conCliente(
+        <ReservaForm
+          salida={{ ...salidaCanopy, libres: 3 }}
+          personasIniciales={12}
+          idioma="es"
+          onSalidaNoDisponible={onSalidaNoDisponible}
+          onVerReservas={jest.fn()}
+        />,
+      ),
     );
 
     expect(screen.getByTestId('personas-valor')).toHaveTextContent('3');
@@ -276,6 +298,62 @@ describe('ReservaForm', () => {
     expect(servidor.crearLlamadas()).toBe(1);
     // Con una reserva ya creada, el formulario no se edita.
     expect(screen.getByLabelText('Nombre completo')).toBeDisabled();
+  });
+
+  it('sin confirmar a los 60 s ofrece "Ver mis reservas" como botón secundario', async () => {
+    await mostrar();
+    await llenar();
+    await pagar();
+    expect(
+      screen.queryByRole('button', { name: 'Ver mis reservas' }),
+    ).toBeNull();
+    await esperar(60_000);
+
+    const ver = screen.getByRole('button', { name: 'Ver mis reservas' });
+    // El principal (brasa) sigue siendo volver a abrir el pago.
+    expect(screen.getByTestId('boton-pagar')).toHaveAccessibleName(
+      'Volver a abrir el pago',
+    );
+    await fireEvent.press(ver);
+    expect(onVerReservas).toHaveBeenCalledTimes(1);
+    expect(servidor.crearLlamadas()).toBe(1);
+  });
+
+  it('precarga Mis reservas al guardar el token y al confirmarse', async () => {
+    const precargar = precargarMisReservas as jest.Mock;
+    await mostrar();
+    await llenar();
+    await pagar();
+    // Al guardar el token, antes de abrir el pago.
+    expect(precargar).toHaveBeenCalledTimes(1);
+    expect(precargar.mock.invocationCallOrder[0]).toBeLessThan(
+      abrir.mock.invocationCallOrder[0],
+    );
+    servidor.estado.estadoReserva = 'confirmada';
+    await esperar(3_000);
+    expect(screen.getByTestId('reserva-confirmada')).toBeOnTheScreen();
+    expect(precargar).toHaveBeenCalledTimes(2);
+    // Solo recibe el QueryClient: nunca un token.
+    for (const llamada of precargar.mock.calls) {
+      expect(JSON.stringify(llamada.slice(1))).not.toContain(TOKEN);
+      expect(llamada[0]).toBeInstanceOf(QueryClient);
+    }
+  });
+
+  it('si la precarga falla, el pago se abre y se confirma igual', async () => {
+    const precargar = precargarMisReservas as jest.Mock;
+    precargar.mockImplementation(() => Promise.reject(new Error('falla')));
+    try {
+      await mostrar();
+      await llenar();
+      await pagar();
+      expect(abrir).toHaveBeenCalledWith(URL_PAGO);
+      servidor.estado.estadoReserva = 'confirmada';
+      await esperar(3_000);
+      expect(screen.getByTestId('reserva-confirmada')).toBeOnTheScreen();
+    } finally {
+      precargar.mockImplementation(async () => undefined);
+    }
   });
 
   it('SIN_CUPO avisa a la pantalla para llevar al tour y rehabilita el botón', async () => {
@@ -496,13 +574,15 @@ describe('ReservaForm', () => {
     await pagar();
     mockConectado = false;
     await screen.rerender(
-      <ReservaForm
-        salida={salidaCanopy}
-        personasIniciales={2}
-        idioma="es"
-        onSalidaNoDisponible={onSalidaNoDisponible}
-        onVerReservas={jest.fn()}
-      />,
+      conCliente(
+        <ReservaForm
+          salida={salidaCanopy}
+          personasIniciales={2}
+          idioma="es"
+          onSalidaNoDisponible={onSalidaNoDisponible}
+          onVerReservas={jest.fn()}
+        />,
+      ),
     );
 
     expect(
@@ -628,6 +708,48 @@ describe('ReservaForm', () => {
       await esperar(3_000);
       expect(servidor.consultarLlamadas()).toBe(2);
     });
+
+    it('iOS: AppState con el navegador abierto no consulta; al cerrarlo, 60 s nuevos hasta confirmar', async () => {
+      let cerrar: (r: { type: string }) => void = () => undefined;
+      abrir.mockImplementationOnce(() => new Promise((ok) => (cerrar = ok)));
+      await mostrar();
+      await llenar();
+      await pagar();
+
+      // Con el navegador abierto: AppState cambia (Face ID, Centro de control...).
+      // En iOS no hay oyente de AppState: la señal es el cierre del navegador.
+      expect(oyentes).toHaveLength(0);
+      await cambiar('inactive');
+      await cambiar('background');
+      await cambiar('active');
+      expect(servidor.consultarLlamadas()).toBe(0);
+
+      // Pasan más de 60 s con el navegador abierto: nada vence.
+      await esperar(61_000);
+      expect(servidor.consultarLlamadas()).toBe(0);
+      expect(screen.getByTestId('aviso-pago')).toHaveTextContent(
+        'Completá el pago en la ventana de Stripe y después volvé a esta pantalla.',
+      );
+
+      // Se cierra: empieza la consulta con 60 s nuevos.
+      await act(async () => cerrar({ type: 'dismiss' }));
+      await esperar();
+      expect(servidor.consultarLlamadas()).toBe(1);
+      expect(
+        screen.getByRole('button', {
+          name: 'Esperando la confirmación del pago…',
+        }),
+      ).toBeOnTheScreen();
+
+      // A los 45 s sigue esperando (no quedó un límite viejo corriendo)...
+      await esperar(45_000);
+      expect(screen.queryByText(/Todavía no recibimos/)).toBeNull();
+      // ...y el webhook confirma dentro de los 60 s nuevos.
+      servidor.estado.estadoReserva = 'confirmada';
+      await esperar(3_000);
+      expect(screen.getByTestId('reserva-confirmada')).toBeOnTheScreen();
+      expect(alConfirmarReserva).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('el corte de 60 s es por reloj aunque una consulta siga sin respuesta', async () => {
@@ -705,7 +827,10 @@ describe('ReservaForm', () => {
       });
     });
 
-    afterEach(() => {
+    afterEach(async () => {
+      // Se desmonta antes de restaurar `window`: el QueryClientProvider quita sus oyentes
+      // de foco al desmontarse.
+      await screen.unmount();
       Object.assign(globalThis, {
         open: originales.open,
         addEventListener: originales.addEventListener,

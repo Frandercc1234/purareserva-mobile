@@ -6,9 +6,13 @@
 // - La consulta de estado cada 3 s NO usa TanStack Query: su respuesta trae el token y la
 //   caché se guarda en el teléfono (`pr.query`).
 // - Nunca se registra el token en la consola.
+// - La precarga de Mis reservas (`precargarMisReservas`) lee los tokens de SecureStore y
+//   escribe en la caché solo `ReservaGuardada` (sin token), igual que la pantalla.
+import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
+import { precargarMisReservas } from '@/hooks/useMisReservas';
 import { agregarToken, type EsFinal } from '@/lib/almacen';
 import { ApiError, consultarReservas, crearReserva } from '@/lib/api';
 import { alConfirmarReserva } from '@/lib/notificaciones';
@@ -77,6 +81,14 @@ type Opciones = {
   onCampos: (campos: Record<string, string>) => boolean;
 };
 
+/**
+ * Precarga Mis reservas sin esperar. `precargarMisReservas` ya no rechaza nunca; el `catch`
+ * es una segunda red para que una falla de la precarga jamás afecte el pago.
+ */
+function precargarSinErrores(queryClient: QueryClient) {
+  precargarMisReservas(queryClient).catch(() => undefined);
+}
+
 const NO_DISPONIBLE = new Set([
   'SIN_CUPO',
   'SALIDA_NO_DISPONIBLE',
@@ -84,6 +96,7 @@ const NO_DISPONIBLE = new Set([
 ]);
 
 export function usePagoReserva({ onSalidaNoDisponible, onCampos }: Opciones) {
+  const queryClient = useQueryClient();
   const [fase, setFase] = useState<FasePago>('formulario');
   const [mensajeError, setMensajeError] = useState<string | null>(null);
 
@@ -153,6 +166,8 @@ export function usePagoReserva({ onSalidaNoDisponible, onCampos }: Opciones) {
         detenerConsulta();
         setFase('confirmada');
         alConfirmarReserva(reserva);
+        // Mis reservas queda cargada con el estado nuevo (si falla, no pasa nada).
+        precargarSinErrores(queryClient);
         return;
       }
       if (reserva && reserva.estado !== 'pendiente_pago') {
@@ -163,14 +178,17 @@ export function usePagoReserva({ onSalidaNoDisponible, onCampos }: Opciones) {
       temporizador.current = setTimeout(() => void paso(), INTERVALO_CONSULTA);
     };
     void paso();
-  }, [detenerConsulta]);
+  }, [detenerConsulta, queryClient]);
 
   /**
    * La consulta empieza cuando el usuario vuelve a la app:
    * - web: al volver a enfocar la pestaña;
-   * - nativo: cuando AppState vuelve a 'active' después de haber salido. En Android
+   * - Android: cuando AppState vuelve a 'active' después de haber salido.
    *   `openBrowserAsync` resuelve al abrir el navegador (no al cerrarlo), así que esta es
    *   la señal de regreso.
+   * - iOS no usa esta función: la señal es que `openBrowserAsync` resuelve al cerrar el
+   *   navegador (ver `abrirPago`). AppState puede cambiar con el navegador abierto (Face ID,
+   *   Centro de control, una llamada) y no debe empezar la consulta.
    */
   const esperarRegreso = useCallback(() => {
     quitarOyentes.current?.();
@@ -229,8 +247,9 @@ export function usePagoReserva({ onSalidaNoDisponible, onCampos }: Opciones) {
       return;
     }
 
+    const esIOS = Platform.OS === 'ios';
     setFase('pagando');
-    esperarRegreso();
+    if (!esIOS) esperarRegreso();
     const gen = generacion.current;
     let resultado: { type: string } | null = null;
     try {
@@ -239,9 +258,10 @@ export function usePagoReserva({ onSalidaNoDisponible, onCampos }: Opciones) {
       // No se pudo abrir: se consulta igual y la pantalla deja reabrirlo.
     }
     if (!vivo.current || gen !== generacion.current) return;
-    // Android ('opened'): espera a AppState. iOS ('cancel' o 'dismiss'): el navegador ya
-    // se cerró y se consulta ahora (consultarEstado quita el oyente: un solo bucle).
-    if (resultado?.type !== 'opened') consultarEstado();
+    // iOS: el navegador ya se cerró ('cancel' o 'dismiss'): siempre se consulta, con 60 s
+    // nuevos (consultarEstado corta cualquier consulta anterior: un solo bucle).
+    // Android ('opened'): espera a AppState. Si no se pudo abrir, se consulta ahora.
+    if (esIOS || resultado?.type !== 'opened') consultarEstado();
   }, [consultarEstado, detenerConsulta, esperarRegreso]);
 
   /** Guarda el token. true si quedó guardado. */
@@ -250,12 +270,14 @@ export function usePagoReserva({ onSalidaNoDisponible, onCampos }: Opciones) {
     if (!actual) return false;
     try {
       await agregarToken(actual.token, actual.esFinal);
-      return true;
     } catch {
       if (vivo.current) setFase('sinGuardar');
       return false;
     }
-  }, []);
+    // Sin esperar: el pago se abre enseguida y un error de la precarga no lo afecta.
+    precargarSinErrores(queryClient);
+    return true;
+  }, [queryClient]);
 
   /**
    * Después de no poder guardar: vuelve a calcular el lugar (las reservas guardadas pueden

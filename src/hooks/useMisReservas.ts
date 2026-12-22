@@ -11,9 +11,25 @@
 // de esta base) NO se borra del teléfono: simplemente no aparece en la lista. Así, una falla
 // momentánea del servidor nunca hace perder reservas. Si se abre su detalle, se ve "No
 // encontramos esa reserva".
+//
+// Precarga (corrección del paso 10): al guardar el token de una reserva nueva y al pasar a
+// 'confirmada', `precargarMisReservas` deja cargada la consulta del conjunto de tokens
+// actual con la MISMA queryKey y queryFn que la pantalla (`opcionesMisReservas`). Así, si
+// el teléfono se reinicia sin red antes de abrir Mis reservas, la caché guardada ya tiene la
+// reserva nueva. Si la precarga falla, no pasa nada (no afecta el pago ni muestra errores).
+//
+// Datos provisorios (decisión del paso 10): si cambia el conjunto de tokens (clave nueva)
+// y no hay datos para esa clave (p. ej. sin red), se muestran como `placeholderData` las
+// reservas ya guardadas en cualquier entrada `['mis-reservas', *]` de la caché, una por
+// huella (gana la entrada actualizada más recientemente) y solo las de tokens que siguen
+// guardados. Son provisorios: no se escriben en la caché ni en `pr.query`, no disparan la
+// reconciliación de recordatorios y se reemplazan en cuanto llega la respuesta del
+// servidor. Una reserva cuyo token no aparece en ninguna entrada simplemente no se ve
+// hasta que vuelva la red.
 import {
   onlineManager,
   type QueryClient,
+  type RefetchOptions,
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
@@ -36,12 +52,86 @@ import { reconciliarRecordatorios } from '@/lib/notificaciones';
 export const CLAVE_MIS_RESERVAS = 'mis-reservas';
 const CLAVE_RESERVA_SUELTA = 'reserva';
 
-/** Vuelve a consultar Mis reservas y el detalle (después de cancelar, por ejemplo). */
-export function invalidarReservas(queryClient: QueryClient) {
+/**
+ * Vuelve a consultar Mis reservas y el detalle (después de cancelar, por ejemplo). Por
+ * defecto no rechaza aunque falle la recarga (así se puede llamar con `void`). Con
+ * `{ throwOnError: true }` rechaza si falla alguna recarga que no quedó en pausa: lo usa
+ * "Consultar el estado" de `CancelarReserva` para saber si de verdad se actualizó.
+ */
+export function invalidarReservas(
+  queryClient: QueryClient,
+  opciones?: Pick<RefetchOptions, 'throwOnError'>,
+) {
   return Promise.all([
-    queryClient.invalidateQueries({ queryKey: [CLAVE_MIS_RESERVAS] }),
-    queryClient.invalidateQueries({ queryKey: [CLAVE_RESERVA_SUELTA] }),
+    queryClient.invalidateQueries({ queryKey: [CLAVE_MIS_RESERVAS] }, opciones),
+    queryClient.invalidateQueries(
+      { queryKey: [CLAVE_RESERVA_SUELTA] },
+      opciones,
+    ),
   ]);
+}
+
+/**
+ * queryKey y queryFn de Mis reservas para un conjunto de tokens. La usan la pantalla y la
+ * precarga, así las dos escriben lo mismo en la caché: `ReservaGuardada[]`, sin tokens.
+ */
+function opcionesMisReservas(tokens: readonly string[]) {
+  return {
+    queryKey: [CLAVE_MIS_RESERVAS, huellaTokens([...tokens])],
+    queryFn: async (): Promise<ReservaGuardada[]> => {
+      const reservas = (await consultarReservas([...tokens])).map(sinToken);
+      // Reconciliación de recordatorios (paso 11): solo acá, después de una respuesta
+      // exitosa del servidor; nunca con datos de la caché restaurada ni tras un error.
+      reconciliarRecordatorios(reservas);
+      return reservas;
+    },
+  };
+}
+
+/**
+ * Deja cargada en la caché la consulta de Mis reservas de los tokens guardados ahora (al
+ * guardar el token de una reserva nueva y al confirmarse). Nunca rechaza ni registra nada:
+ * si falla, Mis reservas la vuelve a pedir al abrirse.
+ */
+export async function precargarMisReservas(
+  queryClient: QueryClient,
+): Promise<void> {
+  try {
+    const tokens = await leerTokens();
+    if (tokens.length === 0) return;
+    // staleTime 0: siempre consulta (la reserva nueva pudo haber cambiado de estado).
+    // prefetchQuery ignora el error y no reintenta.
+    await queryClient.prefetchQuery({
+      ...opcionesMisReservas(tokens),
+      staleTime: 0,
+    });
+  } catch {
+    // Nada: la precarga es una ayuda para el modo sin conexión, no parte del pago.
+  }
+}
+
+/**
+ * Reservas ya guardadas en la caché (cualquier `['mis-reservas', *]`) de los tokens dados,
+ * una por huella, ganando la entrada actualizada más recientemente. undefined si no hay
+ * ninguna. Solo para `placeholderData`: no escribe nada.
+ */
+export function reservasEnCache(
+  queryClient: QueryClient,
+  tokens: readonly string[],
+): ReservaGuardada[] | undefined {
+  const huellas = new Set(tokens.map(huellaToken));
+  const consultas = queryClient
+    .getQueryCache()
+    .findAll({ queryKey: [CLAVE_MIS_RESERVAS] })
+    .filter((q) => Array.isArray(q.state.data))
+    .sort((a, b) => a.state.dataUpdatedAt - b.state.dataUpdatedAt);
+  const porHuella = new Map<string, ReservaGuardada>();
+  for (const q of consultas) {
+    for (const r of q.state.data as ReservaGuardada[]) {
+      if (huellas.has(r.huella)) porHuella.set(r.huella, r);
+    }
+  }
+  return porHuella.size > 0 ? [...porHuella.values()] : undefined;
 }
 
 /**
@@ -56,17 +146,18 @@ export function useMisReservas() {
   const tokensRef = useRef<string[] | null>(null);
   const huella = tokens ? huellaTokens(tokens) : null;
 
+  // Datos provisorios mientras la clave nueva no tiene datos (ver el comentario de arriba).
+  const provisorios = useCallback(
+    () => (tokens ? reservasEnCache(queryClient, tokens) : undefined),
+    [queryClient, tokens],
+  );
+
   const consulta = useQuery({
+    ...opcionesMisReservas(tokens ?? []),
     queryKey: [CLAVE_MIS_RESERVAS, huella],
     enabled: tokens !== null,
     staleTime: 0,
-    queryFn: async (): Promise<ReservaGuardada[]> => {
-      const reservas = (await consultarReservas(tokens ?? [])).map(sinToken);
-      // Reconciliación de recordatorios (paso 11): solo acá, después de una respuesta
-      // exitosa del servidor; nunca con datos de la caché restaurada ni tras un error.
-      reconciliarRecordatorios(reservas);
-      return reservas;
-    },
+    placeholderData: provisorios,
   });
 
   /** Vuelve a leer los tokens. true si cambiaron (la consulta nueva arranca sola). */
@@ -167,13 +258,18 @@ export function useReserva(token: string) {
     } as const;
   }
   const lista = mis.consulta.data;
+  const encontrada = lista?.find((r) => r.huella === huella);
+  // Con datos provisorios (otra entrada de la caché), que no esté no significa que no
+  // exista: cuenta como todavía sin datos (cargando o sin conexión), no como "No
+  // encontramos esa reserva".
+  const sinDatosTodavia = !encontrada && mis.consulta.isPlaceholderData;
   return {
-    reserva: lista
-      ? (lista.find((r) => r.huella === huella) ?? null)
-      : undefined,
+    reserva: encontrada ?? (lista && !sinDatosTodavia ? null : undefined),
     guardado,
     // Mientras se leen los tokens, la consulta está deshabilitada: cuenta como cargando.
-    consulta: mis.consulta,
+    consulta: sinDatosTodavia
+      ? { ...mis.consulta, isPending: true }
+      : mis.consulta,
     refrescar: mis.refrescar,
   } as const;
 }

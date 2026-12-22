@@ -511,7 +511,9 @@ export function ReservaForm({
             {aviso.texto}
           </Aviso>
         ) : null}
-        {fase === 'lleno' || fase === 'pagoInvalido' ? (
+        {fase === 'lleno' ||
+        fase === 'pagoInvalido' ||
+        fase === 'sinConfirmar' ? (
           <Boton
             titulo={t('Reserva.verMisReservas', {}, idioma)}
             variante="secundario"

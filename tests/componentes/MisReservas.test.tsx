@@ -16,7 +16,13 @@ import {
   within,
 } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
-import { RefreshControl, type RefreshControlProps } from 'react-native';
+import {
+  AccessibilityInfo,
+  Alert,
+  type AlertButton,
+  RefreshControl,
+  type RefreshControlProps,
+} from 'react-native';
 import { CLAVE_TOKENS, esTokenValido, huellaTokens } from '@/lib/almacen';
 import { cambiarIdioma } from '@/lib/i18n';
 import { sinToken } from '@/lib/misReservas';
@@ -90,7 +96,10 @@ const pendiente: ReservaMovil = {
 
 let reservasServidor: ReservaMovil[];
 let falla: boolean;
+/** Respuesta de /cancelar (por defecto, falla la red). */
+let cancelar: () => Promise<unknown>;
 const fetchMock = jest.fn(async (url: string, init: RequestInit) => {
+  if (url === `${SITIO}/api/movil/reservas/cancelar`) return cancelar();
   if (url !== `${SITIO}/api/movil/reservas/consultar`) {
     throw new Error(`Ruta no simulada: ${url}`);
   }
@@ -123,6 +132,9 @@ beforeEach(async () => {
   await AsyncStorage.clear();
   reservasServidor = [confirmada, pendiente];
   falla = false;
+  cancelar = async () => {
+    throw new TypeError('Network request failed');
+  };
   globalThis.fetch = fetchMock as unknown as typeof fetch;
   process.env.EXPO_PUBLIC_SITIO_URL = SITIO;
   onlineManager.setOnline(true);
@@ -318,6 +330,71 @@ describe('Mis reservas', () => {
     espia.mockRestore();
   });
 
+  it('si cambió el conjunto de tokens y no hay red, muestra las reservas ya guardadas', async () => {
+    // La caché tiene la consulta de [TOKEN]; después se guardó TOKEN_PENDIENTE (clave
+    // nueva, sin datos) y no hay red.
+    guardarTokens([TOKEN, TOKEN_PENDIENTE]);
+    cliente.setQueryData(
+      ['mis-reservas', huellaTokens([TOKEN])],
+      [sinToken(confirmada)],
+      { updatedAt: Date.now() - 60_000 },
+    );
+    onlineManager.setOnline(false);
+    mockConectado = false;
+    const espia = jest.spyOn(notificaciones, 'reconciliarRecordatorios');
+    await mostrar(<MisReservas />);
+
+    expect(await screen.findByText('Canopy en el Rincón')).toBeOnTheScreen();
+    expect(screen.queryByText('Sin conexión')).toBeNull();
+    expect(screen.queryByText(/No pudimos cargar/)).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+    // Provisorios: no reconcilian ni se escriben en la caché con la clave nueva.
+    expect(espia).not.toHaveBeenCalled();
+    expect(
+      cliente.getQueryData([
+        'mis-reservas',
+        huellaTokens([TOKEN, TOKEN_PENDIENTE]),
+      ]),
+    ).toBeUndefined();
+    espia.mockRestore();
+  });
+
+  it('los datos provisorios solo incluyen reservas de tokens que siguen guardados', async () => {
+    guardarTokens([TOKEN_PENDIENTE]);
+    cliente.setQueryData(
+      [
+        'mis-reservas',
+        huellaTokens([TOKEN, TOKEN_PENDIENTE, TOKEN_SIN_GUARDAR]),
+      ],
+      [sinToken(confirmada), sinToken(pendiente)],
+      { updatedAt: Date.now() - 60_000 },
+    );
+    onlineManager.setOnline(false);
+    mockConectado = false;
+    await mostrar(<MisReservas />);
+
+    expect(await screen.findByText('Catamarán al atardecer')).toBeOnTheScreen();
+    expect(screen.queryByText('Canopy en el Rincón')).toBeNull();
+  });
+
+  it('al volver la red, los datos provisorios se reemplazan por la respuesta del servidor', async () => {
+    guardarTokens([TOKEN, TOKEN_PENDIENTE]);
+    cliente.setQueryData(
+      ['mis-reservas', huellaTokens([TOKEN])],
+      [sinToken(confirmada)],
+      { updatedAt: Date.now() - 60_000 },
+    );
+    onlineManager.setOnline(false);
+    mockConectado = false;
+    await mostrar(<MisReservas />);
+    await screen.findByText('Canopy en el Rincón');
+    expect(screen.queryByText('Catamarán al atardecer')).toBeNull();
+
+    await act(async () => onlineManager.setOnline(true));
+    expect(await screen.findByText('Catamarán al atardecer')).toBeOnTheScreen();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('SEGURIDAD: lo que se guarda en pr.query no tiene tokens ni textos con formato de token', async () => {
     guardarTokens([TOKEN, TOKEN_PENDIENTE]);
     await mostrar(<MisReservas />);
@@ -412,6 +489,21 @@ describe('Detalle de reserva', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('con datos provisorios sin esa reserva no dice "No encontramos esa reserva"', async () => {
+    guardarTokens([TOKEN, TOKEN_PENDIENTE]);
+    cliente.setQueryData(
+      ['mis-reservas', huellaTokens([TOKEN])],
+      [sinToken(confirmada)],
+      { updatedAt: Date.now() - 60_000 },
+    );
+    onlineManager.setOnline(false);
+    mockConectado = false;
+    mockParams = { token: TOKEN_PENDIENTE };
+    await mostrar(<PantallaReserva />);
+    expect(await screen.findByText('Sin conexión')).toBeOnTheScreen();
+    expect(screen.queryByText('No encontramos esa reserva')).toBeNull();
+  });
+
   it('sin conexión: muestra lo guardado y el botón de cancelar queda deshabilitado', async () => {
     guardarTokens([TOKEN]);
     cliente.setQueryData(
@@ -435,5 +527,104 @@ describe('Detalle de reserva', () => {
       ),
     ).toBeOnTheScreen();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('Cancelar con el QueryClient real: "Consultar el estado"', () => {
+  let botones: AlertButton[];
+
+  beforeEach(() => {
+    botones = [];
+    jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, b) => {
+      botones = b ?? [];
+    });
+    jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation(() => undefined);
+  });
+
+  /** Detalle de TOKEN, cancelar con falla de red: queda en "incierto". */
+  async function quedarIncierto() {
+    guardarTokens([TOKEN]);
+    mockParams = { token: TOKEN };
+    await mostrar(<PantallaReserva />);
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Cancelar reserva' }),
+    );
+    await act(async () => {
+      botones.find((b) => b.text === 'Sí, cancelar')?.onPress?.();
+    });
+    expect(
+      await screen.findByText(
+        'No pudimos confirmar si se canceló la reserva. Consultá el estado antes de volver a intentar.',
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      screen.queryByRole('button', { name: 'Cancelar reserva' }),
+    ).toBeNull();
+  }
+
+  it('si la recarga falla, sigue en "incierto"', async () => {
+    await quedarIncierto();
+    falla = true;
+    const antes = fetchMock.mock.calls.length;
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Consultar el estado' }),
+    );
+    // Se intentó de verdad la recarga (y falló)...
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.length).toBeGreaterThan(antes),
+    );
+    expect(
+      await screen.findByText(
+        'No se pudo actualizar. Mostramos los datos guardados.',
+      ),
+    ).toBeOnTheScreen();
+    // ...y no volvió a 'listo': ni botón de cancelar ni se borró el aviso.
+    expect(
+      screen.getByRole('button', { name: 'Consultar el estado' }),
+    ).toBeEnabled();
+    expect(
+      screen.queryByRole('button', { name: 'Cancelar reserva' }),
+    ).toBeNull();
+    expect(screen.getByTestId('resultado-cancelar')).toBeOnTheScreen();
+  });
+
+  it('si la recarga sale bien, vuelve a "listo" con los datos nuevos', async () => {
+    await quedarIncierto();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Consultar el estado' }),
+    );
+    // El servidor dice que sigue confirmada: se puede volver a intentar.
+    expect(
+      await screen.findByRole('button', { name: 'Cancelar reserva' }),
+    ).toBeEnabled();
+    expect(screen.queryByTestId('resultado-cancelar')).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Consultar el estado' }),
+    ).toBeNull();
+    // Consultar no vuelve a cancelar.
+    expect(
+      fetchMock.mock.calls.filter(([u]) => u.endsWith('/cancelar')),
+    ).toHaveLength(1);
+  });
+
+  it('si la reserva sí se canceló, la recarga lo muestra y no ofrece cancelar', async () => {
+    await quedarIncierto();
+    reservasServidor = [
+      {
+        ...confirmada,
+        estado: 'reembolsada',
+        puede_cancelar: false,
+        reembolso_si_cancela: false,
+      },
+    ];
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Consultar el estado' }),
+    );
+    expect(await screen.findByLabelText('Reembolsada')).toBeOnTheScreen();
+    expect(
+      screen.queryByRole('button', { name: 'Cancelar reserva' }),
+    ).toBeNull();
   });
 });

@@ -169,7 +169,7 @@ export default function PantallaReserva() {
           reserva={reserva}
           conectado={conectado}
           idioma={idioma}
-          onActualizar={() => invalidarReservas(queryClient)}
+          onActualizar={(opciones) => invalidarReservas(queryClient, opciones)}
         />
       </ScrollView>
     </View>

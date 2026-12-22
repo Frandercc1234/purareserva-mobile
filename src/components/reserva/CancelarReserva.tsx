@@ -30,8 +30,12 @@ type Props = {
   >;
   conectado: boolean;
   idioma: Idioma;
-  /** Vuelve a consultar el estado (lista y detalle). Resuelve cuando terminó. */
-  onActualizar: () => Promise<unknown>;
+  /**
+   * Vuelve a consultar el estado (lista y detalle). Resuelve cuando terminó. Con
+   * `{ throwOnError: true }` debe rechazar si la recarga falla (`invalidarReservas` lo hace):
+   * solo lo pide "Consultar el estado".
+   */
+  onActualizar: (opciones?: { throwOnError?: boolean }) => Promise<unknown>;
 };
 
 type Resultado = { texto: string; variante: VarianteAviso };
@@ -143,7 +147,9 @@ export function CancelarReserva({
     if (fase !== 'incierto' || !onlineManager.isOnline()) return;
     setFase('consultando');
     try {
-      await onActualizar();
+      // Sin throwOnError, invalidateQueries resuelve aunque falle la recarga y se volvería a
+      // 'listo' con datos viejos.
+      await onActualizar({ throwOnError: true });
     } catch {
       // Si falla, la pantalla ya muestra "No se pudo actualizar": se deja volver a consultar.
       setFase('incierto');

@@ -200,6 +200,8 @@ describe('CancelarReserva', () => {
       screen.getByRole('button', { name: 'Consultar el estado' }),
     );
     expect(onActualizar).toHaveBeenCalledTimes(1);
+    // Solo "Consultar el estado" pide que la recarga rechace si falla.
+    expect(onActualizar).toHaveBeenCalledWith({ throwOnError: true });
     // Mientras no termina la consulta, el botón de cancelar no reaparece (datos viejos).
     expect(
       screen.queryByRole('button', { name: 'Cancelar reserva' }),

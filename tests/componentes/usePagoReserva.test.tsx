@@ -1,4 +1,6 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
 import * as WebBrowser from 'expo-web-browser';
 import { usePagoReserva } from '@/hooks/usePagoReserva';
 import { ID_SALIDA, servidorSimulado, SITIO } from './pago';
@@ -12,6 +14,9 @@ jest.mock('expo-secure-store', () => ({
 }));
 jest.mock('expo-web-browser', () => ({
   openBrowserAsync: jest.fn(() => new Promise(() => {})),
+}));
+jest.mock('@/hooks/useMisReservas', () => ({
+  precargarMisReservas: jest.fn(async () => undefined),
 }));
 
 const datos = {
@@ -29,8 +34,18 @@ describe('usePagoReserva', () => {
     globalThis.fetch = servidor.fetchMock as unknown as typeof fetch;
     process.env.EXPO_PUBLIC_SITIO_URL = SITIO;
 
-    const { result } = await renderHook(() =>
-      usePagoReserva({ onSalidaNoDisponible: jest.fn(), onCampos: jest.fn() }),
+    const cliente = new QueryClient();
+    const { result } = await renderHook(
+      () =>
+        usePagoReserva({
+          onSalidaNoDisponible: jest.fn(),
+          onCampos: jest.fn(),
+        }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <QueryClientProvider client={cliente}>{children}</QueryClientProvider>
+        ),
+      },
     );
     await act(async () => {
       void result.current.pagar(datos);
