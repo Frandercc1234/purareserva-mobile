@@ -70,9 +70,9 @@ Usuarios de prueba (del seed y del README de la web): `dueno1@test.com` (Aventur
 
 | Pieza | Versión | Por qué |
 |---|---|---|
-| Expo | El SDK que soporte el Expo Go del App Store el día del paso 0 (57 o 58) | Frander prueba en un iPhone con Expo Go. Al 23 de octubre de 2026 el Expo Go de la tienda seguía en el SDK 57 y el 58 estaba anunciado. Si el SDK del proyecto no coincide con el de Expo Go, la app no abre. |
+| Expo | SDK 58 (confirmado en el iPhone en el paso 0) | Frander prueba en un iPhone con Expo Go. Si el SDK del proyecto no coincide con el de Expo Go, la app no abre. |
 | Expo Router | El que trae ese SDK | Rutas por archivo y deep links sin configuración extra. |
-| TypeScript | 5.x, `strict` | Igual que la web. |
+| TypeScript | 6.x, `strict` | Igual que la web. |
 | NativeWind | 4.2.x con `tailwindcss` 3.4.17 o superior | Clases de Tailwind en React Native. La v4 es la estable. La v5, con Tailwind 4, sigue en RC. |
 | @supabase/supabase-js | 2.x | Lecturas públicas con la anon key y la sesión del dueño. |
 | @tanstack/react-query | 5.x, con `@tanstack/react-query-persist-client` y `@tanstack/query-async-storage-persister` | Caché de lecturas guardada en el teléfono para el modo sin conexión. |
@@ -354,7 +354,7 @@ La caché se persiste con `maxAge` de 7 días. Sin conexión se muestra lo guard
 
 - **Permiso:** se pide la primera vez que una reserva queda confirmada, no al abrir la app. Si se niega, la reserva funciona igual y el detalle dice que no habrá recordatorio.
 - **Confirmación:** `scheduleNotificationAsync` con `trigger: null` (inmediata). Texto: "Reserva confirmada: <tour>, <fecha y hora>".
-- **Recordatorio:** el día anterior a la salida a las 18:00, hora de Costa Rica. La función pura `horaRecordatorio(iniciaEn: string): Date | null` devuelve `null` si esa hora ya pasó.
+- **Recordatorio:** el día anterior a la salida a las 18:00, hora de Costa Rica. La función pura `horaRecordatorio(iniciaEn: string, ahora?: Date): Date | null` devuelve `null` si esa hora ya pasó.
 - Se guarda el id en `pr.notificaciones`, con la huella del token como clave (no el token). Si la reserva se cancela, se reembolsa o se borra, se cancela el recordatorio. El id solo se olvida si el sistema confirmó la cancelación; si falla, se reintenta en la próxima reconciliación.
 - El permiso solo se pide cuando hay una confirmación real que avisar y no hay un pago con el navegador abierto. Los recordatorios de reservas viejas no lo piden: si ya está concedido se programan; si nunca se respondió, se programan en la reconciliación siguiente a la próxima confirmación. Si no se puede saber el estado del permiso, no se cancela ni se programa nada.
 - Al abrir la app, `useMisReservas` reconcilia: programa los recordatorios que faltan de reservas confirmadas y borra los de reservas que ya no están confirmadas.
@@ -481,8 +481,8 @@ Después de cada paso, corré su verificación. No avances si falla. Los pasos 1
 
 ```
 npx -y skills add vercel-labs/skills --skill find-skills --agent claude-code
-npx -y skills add expo/skills --skill building-native-ui --agent claude-code
-npx -y skills add expo/skills --skill native-data-fetching --agent claude-code
+npx -y skills add expo/skills --skill expo-native-ui --agent claude-code
+npx -y skills add expo/skills --skill expo-data-fetching --agent claude-code
 npx -y skills add expo/skills --skill expo-router --agent claude-code
 npx -y skills add expo/skills --skill expo-examples --agent claude-code
 npx -y skills add vercel-labs/agent-skills --skill vercel-react-native-skills --agent claude-code
@@ -495,8 +495,8 @@ Los nombres se revisaron en skills.sh y en la documentación de Expo y Supabase 
 | Skill | Origen | Para qué | Pasos |
 |---|---|---|---|
 | `find-skills` | vercel-labs/skills | Buscar skills con `npx skills find` antes de cada paso que no tenga una asignada | 0 y cualquiera sin skill |
-| `building-native-ui` | expo/skills | Pantallas, listas, modales y pestañas con Expo Router | 5, 8, 9, 10, 13, 14 |
-| `native-data-fetching` | expo/skills | Caché sin conexión y recarga de datos | 6, 10 |
+| `expo-native-ui` | expo/skills | Pantallas, listas, modales y pestañas con Expo Router | 5, 8, 9, 10, 13, 14 |
+| `expo-data-fetching` | expo/skills | Caché sin conexión y recarga de datos | 6, 10 |
 | `expo-router` | expo/skills | Rutas, pestañas y deep links | 4, 8, 12 |
 | `expo-examples` | expo/skills | Consultar los ejemplos `with-supabase`, `with-stripe` y `with-nativewind` del repo expo/examples | 5, 6, 9 |
 | `vercel-react-native-skills` | vercel-labs/agent-skills | Buenas prácticas de React Native: rendimiento, navegación y APIs de plataforma | 8 a 15 |
@@ -524,7 +524,7 @@ npx skills find stripe checkout
 **Uso.** Al empezar cada paso, cargar las skills de la tabla para ese paso, más las aprobadas que le correspondan. Si una skill contradice este plano, gana el plano: anotar la diferencia en el PR.
 
 - **Verificación:**
-  - `ls .claude/skills` muestra las 8 skills de la tabla y las que Frander apruebe.
+  - `ls .claude/skills` muestra las skills de la tabla (con sus nombres actuales) y las que Frander apruebe.
   - `design/skills.md` existe. Tiene la tabla de skills con la columna de pasos, las búsquedas de find-skills con lo que se propuso y lo que se aprobó, y la línea "SDK de Expo Go en el iPhone: <número>, confirmado el <fecha>".
 
 ### Paso 1. Web: mover la lógica de reservas a `src/lib/reservas.ts`
