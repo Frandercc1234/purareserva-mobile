@@ -13,7 +13,8 @@
     "test": "jest --config jest.config.js --testPathIgnorePatterns tests/integracion",
     "test:integracion": "jest --config jest.config.js tests/integracion --passWithNoTests",
     "capturas:maqueta": "tsx scripts/capturas-maqueta.ts",
-    "capturas:app": "tsx scripts/capturas-app.ts"
+    "capturas:app": "tsx scripts/capturas-app.ts",
+    "capturas:asistente": "tsx scripts/capturas-asistente.ts"
   },
   "dependencies": {
     "@ai-sdk/react": "2.0.293",

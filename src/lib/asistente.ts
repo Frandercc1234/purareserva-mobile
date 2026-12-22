@@ -5,6 +5,7 @@
 import { DefaultChatTransport, type UIMessage } from 'ai';
 import { fetch as expoFetch } from 'expo/fetch';
 import { z } from 'zod';
+import { rutaDesdeEnlaceWeb } from '@/lib/enlaces';
 import { idiomaActual } from '@/lib/i18n';
 
 /** Largo máximo de un mensaje del usuario (el servidor rechaza más de 500). */
@@ -116,7 +117,8 @@ export function bloquesDelMensaje(mensaje: UIMessage): BloqueMensaje[] {
       }
     } else if (parte.type === 'tool-preparar_reserva') {
       const salida = reservaListaSchema.safeParse(parte.output);
-      if (salida.success)
+      // Un enlace que no encaja en la app (ruta `/`) no ofrece botón: no cuenta como visible.
+      if (salida.success && rutaDesdeEnlaceWeb(salida.data.url) !== '/')
         bloques.push({
           tipo: 'reserva',
           clave: `reserva-${i}`,
@@ -128,7 +130,7 @@ export function bloquesDelMensaje(mensaje: UIMessage): BloqueMensaje[] {
   return bloques;
 }
 
-/** El mensaje trae un `preparar_reserva` que salió bien (el botón está en pantalla). */
+/** El mensaje trae un `preparar_reserva` que salió bien y con enlace válido (hay botón). */
 export function tieneReservaLista(mensaje: UIMessage | undefined): boolean {
   return (
     mensaje?.role === 'assistant' &&
@@ -139,6 +141,11 @@ export function tieneReservaLista(mensaje: UIMessage | undefined): boolean {
 /** Texto de todas las partes de texto de un mensaje, sin limpiar. */
 export function textoDelMensaje(mensaje: UIMessage): string {
   return mensaje.parts.map((p) => (p.type === 'text' ? p.text : '')).join('');
+}
+
+/** Texto de las partes de texto sin limpiar, una por línea (para buscar la reserva escrita). */
+export function textoCrudoDelMensaje(mensaje: UIMessage): string {
+  return mensaje.parts.map((p) => (p.type === 'text' ? p.text : '')).join('\n');
 }
 
 /** Quita los bloques de código y los objetos JSON con `salida_id` (copiado de la web). */

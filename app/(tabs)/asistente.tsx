@@ -1,11 +1,19 @@
 import { useChat } from '@ai-sdk/react';
-import { type Href, useRouter } from 'expo-router';
-import { type ComponentRef, useEffect, useRef, useState } from 'react';
+import { type Href, useFocusEffect, useRouter } from 'expo-router';
+import {
+  type ComponentRef,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   AccessibilityInfo,
-  ActivityIndicator,
+  AppState,
   KeyboardAvoidingView,
   Linking,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   Platform,
   Pressable,
   ScrollView,
@@ -14,6 +22,11 @@ import {
   View,
 } from 'react-native';
 import { BotonReservaChat } from '@/components/asistente/BotonReservaChat';
+import { Escribiendo } from '@/components/asistente/Escribiendo';
+import {
+  RespaldoReserva,
+  useRespaldoReserva,
+} from '@/components/asistente/RespaldoReserva';
 import { Mensaje } from '@/components/asistente/Mensaje';
 import { TarjetaTourChat } from '@/components/asistente/TarjetaTourChat';
 import { Aviso, Boton } from '@/components/ui';
@@ -24,12 +37,17 @@ import {
   crearTransporte,
   interpretarError,
   MAX_CARACTERES,
+  textoCrudoDelMensaje,
   textoDelMensaje,
   tieneReservaLista,
 } from '@/lib/asistente';
 import { rutaDesdeEnlaceWeb } from '@/lib/enlaces';
 import { t, useIdioma } from '@/lib/i18n';
+import { reservaEscrita } from '@/lib/reservaEscrita';
 import { enlaceWhatsApp } from '@/lib/texto';
+
+/** Distancia al final (px) hasta la que la lista sigue sola los mensajes nuevos. */
+const UMBRAL_FINAL = 80;
 
 export default function Asistente() {
   useIdioma(); // re-renderiza al cambiar el idioma
@@ -40,6 +58,7 @@ export default function Asistente() {
   const { messages, sendMessage, status, error, regenerate, clearError } =
     useChat({ transport: transporte });
   const [texto, setTexto] = useState('');
+  const [limiteLimpiado, setLimiteLimpiado] = useState(false);
   const lista = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const ocupado = status === 'submitted' || status === 'streaming';
@@ -48,6 +67,54 @@ export default function Asistente() {
   const ultimo = messages[messages.length - 1];
   const puedeEscribir = conectado && !limite;
   const puedeEnviar = puedeEscribir && !ocupado && texto.trim() !== '';
+
+  // Respaldo de reserva escrita del último mensaje (cada mensaje tiene el suyo en
+  // `RespaldoReserva`; la consulta es la misma). Acá solo hace falta saber si hay algo que ver.
+  const ultimoAsistente = ultimo?.role === 'assistant' ? ultimo : undefined;
+  const { respaldo, consultando, fallo } = useRespaldoReserva(
+    ultimoAsistente,
+    !ocupado,
+  );
+  // La respuesta terminó y no hay nada que ver: ni texto, ni tarjeta, ni botón, ni respaldo.
+  // Sin ningún mensaje del asistente (el stream llegó vacío) también cuenta, salvo que el
+  // usuario acabe de limpiar el aviso de límite (ahí no hubo respuesta que esperar).
+  const sinRespuesta =
+    status === 'ready' &&
+    !limiteLimpiado &&
+    ultimo !== undefined &&
+    (ultimoAsistente === undefined ||
+      (bloquesDelMensaje(ultimoAsistente).length === 0 &&
+        !respaldo &&
+        !consultando &&
+        !fallo));
+
+  // Límite diario: al volver a la pestaña o a la app se limpia el aviso para poder probar de
+  // nuevo. No se reenvía nada; si el servidor vuelve a responder 429, el aviso reaparece.
+  const limiteRef = useRef(limite);
+  useEffect(() => {
+    limiteRef.current = limite;
+  }, [limite]);
+  const limpiarLimite = useCallback(() => {
+    if (!limiteRef.current) return;
+    clearError();
+    setLimiteLimpiado(true);
+  }, [clearError]);
+  useFocusEffect(limpiarLimite);
+  useEffect(() => {
+    const suscripcion = AppState.addEventListener('change', (estado) => {
+      if (estado === 'active') limpiarLimite();
+    });
+    return () => suscripcion.remove();
+  }, [limpiarLimite]);
+
+  // Sigue el final solo si la persona ya estaba abajo; si subió a leer, no la mueve.
+  const alFinal = useRef(true);
+  const alDesplazar = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+    alFinal.current =
+      contentSize.height - (contentOffset.y + layoutMeasurement.height) <=
+      UMBRAL_FINAL;
+  };
 
   // Anuncia al lector de pantalla que está escribiendo y, al terminar, la respuesta.
   const estadoPrevio = useRef(status);
@@ -72,7 +139,12 @@ export default function Asistente() {
       status === 'ready' &&
       (antes === 'streaming' || antes === 'submitted')
     ) {
-      if (ultimoMensaje?.role !== 'assistant') return;
+      if (ultimoMensaje?.role !== 'assistant') {
+        AccessibilityInfo.announceForAccessibility(
+          t('Asistente.noPudoTerminar'),
+        );
+        return;
+      }
       const bloques = bloquesDelMensaje(ultimoMensaje);
       const dicho = (tipo: 'texto' | 'tour' | 'reserva') =>
         bloques
@@ -96,6 +168,14 @@ export default function Asistente() {
         .replace(/\*\*/g, '')
         .trim();
       if (plano) AccessibilityInfo.announceForAccessibility(plano);
+      else if (
+        bloques.length === 0 &&
+        !reservaEscrita(textoCrudoDelMensaje(ultimoMensaje))
+      )
+        // (con una reserva escrita anuncia el resultado `RespaldoReserva`)
+        AccessibilityInfo.announceForAccessibility(
+          t('Asistente.noPudoTerminar'),
+        );
     }
   }, [status, messages, error]);
 
@@ -103,6 +183,8 @@ export default function Asistente() {
     const limpio = valor.trim();
     if (!limpio || ocupado || !puedeEscribir) return;
     clearError();
+    setLimiteLimpiado(false);
+    alFinal.current = true; // al enviar un mensaje propio, siempre baja
     void sendMessage({ text: limpio.slice(0, MAX_CARACTERES) });
     setTexto('');
   };
@@ -142,9 +224,11 @@ export default function Asistente() {
         className="flex-1"
         contentContainerClassName="gap-md px-md pb-md"
         keyboardShouldPersistTaps="handled"
-        onContentSizeChange={() =>
-          lista.current?.scrollToEnd({ animated: false })
-        }
+        onScroll={alDesplazar}
+        scrollEventThrottle={16}
+        onContentSizeChange={() => {
+          if (alFinal.current) lista.current?.scrollToEnd({ animated: false });
+        }}
         testID="chat-lista"
       >
         {messages.length === 0 ? (
@@ -200,34 +284,36 @@ export default function Asistente() {
                       onPress={() => abrir(rutaDesdeEnlaceWeb(b.tour.url))}
                     />
                   );
-                const ruta = rutaDesdeEnlaceWeb(b.url);
-                // Un enlace que no encaja en la app no ofrece botón.
-                return ruta === '/' ? null : (
+                return (
                   <BotonReservaChat
                     key={b.clave}
                     resumen={b.resumen}
-                    onPress={() => abrir(ruta)}
+                    onPress={() => abrir(rutaDesdeEnlaceWeb(b.url))}
                   />
                 );
               })}
+              <RespaldoReserva
+                mensaje={m}
+                terminado={m !== ultimoAsistente || !ocupado}
+              />
             </View>
           ),
         )}
 
-        {ocupado ? (
-          <View
-            accessible
-            accessibilityRole="progressbar"
-            accessibilityLabel={t('Asistente.escribiendo')}
-            accessibilityLiveRegion="polite"
-            accessibilityState={{ busy: true }}
-            testID="asistente-escribiendo"
-            className="flex-row items-center gap-sm self-start"
-          >
-            <ActivityIndicator color="#564A3F" accessibilityElementsHidden />
-            <Text className="font-body text-etiqueta text-texto-suave">
-              {t('Asistente.escribiendo')}
-            </Text>
+        {ocupado ? <Escribiendo testID="asistente-escribiendo" /> : null}
+
+        {sinRespuesta && !errorChat ? (
+          <View className="items-start gap-sm" testID="asistente-sin-respuesta">
+            <Aviso variante="aviso">{t('Asistente.noPudoTerminar')}</Aviso>
+            <Boton
+              titulo={t('Comun.reintentar')}
+              variante="secundario"
+              deshabilitado={!conectado}
+              onPress={() => {
+                clearError();
+                void regenerate();
+              }}
+            />
           </View>
         ) : null}
 

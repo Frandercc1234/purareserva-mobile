@@ -1,5 +1,12 @@
-import { render, screen, userEvent } from '@testing-library/react-native';
-import { AccessibilityInfo, Linking } from 'react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  userEvent,
+} from '@testing-library/react-native';
+import { AccessibilityInfo, AppState, Linking, ScrollView } from 'react-native';
+import { formatearFechaHora } from '@/lib/fechas';
 import { cambiarIdioma } from '@/lib/i18n';
 import Asistente from '../../app/(tabs)/asistente';
 
@@ -19,9 +26,34 @@ jest.mock('@/hooks/useConexion', () => ({
 }));
 
 const mockPush = jest.fn();
+// `enfocar` simula volver a la pestaña (useFocusEffect corre el callback al enfocar).
+let mockEnfocar: (() => void) | undefined;
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush }),
+  useFocusEffect: (callback: () => void) => {
+    require('react').useEffect(() => {
+      mockEnfocar = callback;
+      callback();
+    }, [callback]);
+  },
 }));
+
+// La consulta de la salida (respaldo de reserva escrita) se simula: nada de red.
+const mockUseSalida = jest.fn();
+jest.mock('@/hooks/useSalida', () => ({
+  ...jest.requireActual('@/hooks/useSalida'),
+  useSalida: (id: string, habilitada: boolean) => mockUseSalida(id, habilitada),
+}));
+
+let mockTextoGrande = false;
+jest.mock('@/hooks/useZonaSegura', () => ({
+  ...jest.requireActual('@/hooks/useZonaSegura'),
+  useTextoGrande: () => mockTextoGrande,
+}));
+
+// AppState simulado: guarda los oyentes para poder disparar "active" desde las pruebas.
+const oyentesAppState: ((estado: string) => void)[] = [];
+const quitarAppState = jest.fn();
 
 const mockFetch = jest.fn();
 jest.mock('expo/fetch', () => ({
@@ -111,6 +143,21 @@ describe('Pestaña Asistente', () => {
     process.env.EXPO_PUBLIC_SITIO_URL = 'https://sitio.test';
     mockConectado = true;
     mockPush.mockClear();
+    mockEnfocar = undefined;
+    oyentesAppState.length = 0;
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_t, cb) => {
+      oyentesAppState.push(cb as (estado: string) => void);
+      return { remove: quitarAppState };
+    });
+    quitarAppState.mockClear();
+    mockTextoGrande = false;
+    mockUseSalida.mockReset();
+    mockUseSalida.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: false,
+      refetch: jest.fn(),
+    });
     mockFetch.mockReset();
     anunciar.mockClear();
     abrirUrl.mockClear();
@@ -515,6 +562,535 @@ describe('Pestaña Asistente', () => {
     await screen.rerender(<Asistente />);
 
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeDisabled();
+  });
+
+  describe('tarjeta compacta (punto 1)', () => {
+    const conTarjeta = async () => {
+      mockFetch.mockResolvedValue(
+        respuesta(herramienta('buscar_tours', {}, { tours: [TOUR] })),
+      );
+      const user = userEvent.setup();
+      await render(<Asistente />);
+      await escribirYEnviar(user, 'canopy');
+      await screen.findByRole('link');
+    };
+
+    it('con texto normal la miniatura va a la izquierda y los datos a la derecha', async () => {
+      await conTarjeta();
+      expect(screen.getByTestId('tarjeta-tour-fila').props.className).toContain(
+        'flex-row',
+      );
+      // Conserva la próxima salida.
+      expect(
+        screen.getByText('Próxima salida: mar 22 dic, 08:00 · 5 cupos libres'),
+      ).toBeOnTheScreen();
+    });
+
+    it('con texto grande se apila (miniatura arriba, datos abajo)', async () => {
+      mockTextoGrande = true;
+      await conTarjeta();
+      expect(
+        screen.getByTestId('tarjeta-tour-fila').props.className,
+      ).not.toContain('flex-row');
+      expect(
+        screen.getByText('Próxima salida: mar 22 dic, 08:00 · 5 cupos libres'),
+      ).toBeOnTheScreen();
+    });
+  });
+
+  it('el botón Reservar del asistente es secundario: el único botón brasa es Enviar', async () => {
+    mockFetch.mockResolvedValue(
+      respuesta(
+        herramienta(
+          'preparar_reserva',
+          { salida_id: SALIDA, personas: 2 },
+          {
+            ok: true,
+            url: `/es/aventuras-rincon/canopy-rincon?salida=${SALIDA}&personas=2`,
+            resumen: 'Resumen R',
+          },
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    await render(<Asistente />);
+    await user.type(screen.getByTestId('asistente-entrada'), 'reservar');
+    expect(
+      screen.getByRole('button', { name: 'Enviar' }).props.className,
+    ).toContain('bg-brasa');
+    await user.press(screen.getByRole('button', { name: 'Enviar' }));
+
+    const reservar = await screen.findByRole('button', { name: /Reservar/ });
+    expect(reservar.props.className).not.toContain('bg-brasa');
+    expect(reservar.props.className).toContain('border-carbon');
+  });
+
+  describe('respaldo de reserva escrita (punto 3)', () => {
+    const FECHA = '2037-12-22T14:00:00Z';
+    const salidaLibre = (libres: number, extra: object = {}) => ({
+      id: SALIDA,
+      inicia_en: FECHA,
+      estado: 'programada',
+      libres,
+      tour: {
+        slug: 'canopy-rincon',
+        nombre_es: 'Canopy en el Rincón',
+        nombre_en: 'Rincón Canopy',
+        precio_cents: 6500,
+      },
+      negocio: {
+        slug: 'aventuras-rincon',
+        nombre: 'Aventuras',
+        deposito_pct: 30,
+      },
+      ...extra,
+    });
+    const json = (salida: string, personas: unknown) =>
+      `{"salida_id":"${salida}","personas":${personas}}`;
+    const hacerQue = (data: object | undefined) =>
+      mockUseSalida.mockImplementation((_id: string, habilitada: boolean) => ({
+        data: habilitada ? data : undefined,
+        isLoading: false,
+        isError: false,
+        refetch: jest.fn(),
+      }));
+    const responder = async (texto_: string) => {
+      mockFetch.mockResolvedValue(respuesta(texto('a', texto_)));
+      const user = userEvent.setup();
+      await render(<Asistente />);
+      await escribirYEnviar(user, 'reservar');
+      return user;
+    };
+
+    it('caso feliz: muestra tour, fecha y personas, y abre el formulario con N limitado a los libres', async () => {
+      hacerQue(salidaLibre(3));
+      const user = await responder(json(SALIDA, 5));
+
+      const boton = await screen.findByRole('button', { name: /Reservar/ });
+      expect(boton).toHaveAccessibleName(
+        `Reservar: Canopy en el Rincón · ${formatearFechaHora(FECHA, 'es')} · 3 personas`,
+      );
+      // El JSON no se ve como texto.
+      expect(screen.queryByText(/salida_id/)).toBeNull();
+      expect(mockUseSalida).toHaveBeenCalledWith(SALIDA, true);
+
+      await user.press(boton);
+      expect(mockPush).toHaveBeenCalledTimes(1);
+      expect(mockPush).toHaveBeenCalledWith({
+        pathname: '/reservar/[salida]',
+        params: { salida: SALIDA, personas: '3' },
+      });
+    });
+
+    it('con cupo de sobra respeta las personas escritas', async () => {
+      hacerQue(salidaLibre(10));
+      const user = await responder(json(SALIDA, 2));
+      await user.press(await screen.findByRole('button', { name: /Reservar/ }));
+      expect(mockPush).toHaveBeenCalledWith({
+        pathname: '/reservar/[salida]',
+        params: { salida: SALIDA, personas: '2' },
+      });
+    });
+
+    it.each([
+      ['JSON inválido', '{"salida_id": "x", personas: }'],
+      ['uuid malformado', json('no-es-un-uuid', 2)],
+      ['personas fuera de rango', json(SALIDA, 0)],
+    ])('%s: no consulta ni ofrece el botón', async (_caso, texto_) => {
+      hacerQue(salidaLibre(10));
+      await responder(texto_);
+
+      expect(
+        await screen.findByText('El asistente no pudo terminar la respuesta.'),
+      ).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: /Reservar/ })).toBeNull();
+      expect(mockUseSalida).not.toHaveBeenCalledWith(expect.anything(), true);
+    });
+
+    it('salida no reservable: no hay botón', async () => {
+      hacerQue(salidaLibre(0));
+      await responder(json(SALIDA, 2));
+
+      expect(
+        await screen.findByText('El asistente no pudo terminar la respuesta.'),
+      ).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: /Reservar/ })).toBeNull();
+      expect(mockUseSalida).toHaveBeenCalledWith(SALIDA, true);
+      // El lector de pantalla oye que no se pudo terminar.
+      expect(anunciar).toHaveBeenCalledWith(
+        'El asistente no pudo terminar la respuesta.',
+      );
+    });
+
+    it('al aparecer el botón se anuncia el resumen al lector de pantalla', async () => {
+      hacerQue(salidaLibre(3));
+      await responder(json(SALIDA, 2));
+      await screen.findByRole('button', { name: /Reservar/ });
+
+      expect(anunciar).toHaveBeenCalledWith(
+        `Canopy en el Rincón · ${formatearFechaHora(FECHA, 'es')} · 2 personas`,
+      );
+    });
+
+    it('mientras se consulta la salida muestra "Escribiendo…" sin bloquear el envío ni la pantalla en blanco', async () => {
+      mockUseSalida.mockImplementation((_id: string, habilitada: boolean) => ({
+        data: undefined,
+        isLoading: habilitada,
+        isError: false,
+        refetch: jest.fn(),
+      }));
+      const user = await responder(json(SALIDA, 2));
+
+      expect(
+        await screen.findByTestId('asistente-consultando'),
+      ).toBeOnTheScreen();
+      expect(screen.queryByTestId('asistente-sin-respuesta')).toBeNull();
+      // No está "ocupado": se puede escribir y enviar otro mensaje.
+      await user.type(screen.getByTestId('asistente-entrada'), 'otra');
+      expect(screen.getByRole('button', { name: 'Enviar' })).toBeEnabled();
+    });
+
+    it('si falla la consulta de la salida, Reintentar repite solo la consulta (no gasta cuota)', async () => {
+      const refetch = jest.fn();
+      mockUseSalida.mockImplementation((_id: string, habilitada: boolean) => ({
+        data: undefined,
+        isLoading: false,
+        isError: habilitada,
+        refetch,
+      }));
+      const user = await responder(json(SALIDA, 2));
+
+      expect(
+        await screen.findByTestId('asistente-respaldo-error'),
+      ).toBeOnTheScreen();
+      expect(screen.queryByTestId('asistente-sin-respuesta')).toBeNull();
+      await user.press(screen.getByRole('button', { name: 'Reintentar' }));
+
+      expect(refetch).toHaveBeenCalledTimes(1);
+      expect(mockFetch).toHaveBeenCalledTimes(1); // no se volvió a llamar al asistente
+    });
+
+    it('el fallo de la consulta de la salida se anuncia al lector de pantalla', async () => {
+      mockUseSalida.mockImplementation((_id: string, habilitada: boolean) => ({
+        data: undefined,
+        isLoading: false,
+        isError: habilitada,
+        refetch: jest.fn(),
+      }));
+      await responder(json(SALIDA, 2));
+
+      await screen.findByTestId('asistente-respaldo-error');
+      expect(anunciar).toHaveBeenCalledWith(
+        'El asistente no está disponible ahora. Probá en unos minutos.',
+      );
+    });
+
+    it('un refresco fallido con datos ya cargados no tapa el botón de reserva', async () => {
+      mockUseSalida.mockImplementation((_id: string, habilitada: boolean) => ({
+        data: habilitada ? salidaLibre(3) : undefined,
+        isLoading: false,
+        isError: habilitada,
+        refetch: jest.fn(),
+      }));
+      await responder(json(SALIDA, 2));
+
+      expect(
+        await screen.findByRole('button', { name: /Reservar/ }),
+      ).toBeOnTheScreen();
+      expect(screen.queryByTestId('asistente-respaldo-error')).toBeNull();
+    });
+
+    it('el botón sigue al mandar otro mensaje y el mensaje de solo JSON no deja un hueco', async () => {
+      hacerQue(salidaLibre(3));
+      mockFetch
+        .mockResolvedValueOnce(respuesta(texto('a', json(SALIDA, 2))))
+        .mockResolvedValueOnce(respuesta(texto('b', 'Cualquier otra duda.')));
+      const user = userEvent.setup();
+      await render(<Asistente />);
+      await escribirYEnviar(user, 'reservar');
+      await screen.findByRole('button', { name: /Reservar/ });
+
+      await escribirYEnviar(user, 'una duda');
+      expect(await screen.findByText('Cualquier otra duda.')).toBeOnTheScreen();
+
+      expect(screen.getAllByRole('button', { name: /Reservar/ })).toHaveLength(
+        1,
+      );
+      expect(screen.queryByTestId('asistente-sin-respuesta')).toBeNull();
+    });
+
+    it('si ya hay un preparar_reserva exitoso no se duplica ni se consulta', async () => {
+      hacerQue(salidaLibre(10));
+      mockFetch.mockResolvedValue(
+        respuesta(
+          herramienta(
+            'preparar_reserva',
+            { salida_id: SALIDA, personas: 2 },
+            {
+              ok: true,
+              url: `/es/aventuras-rincon/canopy-rincon?salida=${SALIDA}&personas=2`,
+              resumen: 'Resumen R',
+            },
+          ),
+          texto('a', json(SALIDA, 2)),
+        ),
+      );
+      const user = userEvent.setup();
+      await render(<Asistente />);
+      await escribirYEnviar(user, 'reservar');
+
+      await screen.findByText('Resumen R');
+      expect(screen.getAllByRole('button', { name: /Reservar/ })).toHaveLength(
+        1,
+      );
+      expect(mockUseSalida).not.toHaveBeenCalledWith(expect.anything(), true);
+    });
+
+    it('mientras la respuesta sigue llegando no consulta; al terminar sí', async () => {
+      hacerQue(salidaLibre(10));
+      let cerrar: () => void = () => {};
+      const bytes = (f: object[]) =>
+        new TextEncoder().encode(
+          f.map((x) => `data: ${JSON.stringify(x)}\n\n`).join(''),
+        );
+      mockFetch.mockResolvedValue({
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        body: new ReadableStream({
+          start(c) {
+            c.enqueue(
+              bytes([
+                { type: 'start' },
+                { type: 'start-step' },
+                { type: 'text-start', id: 'a' },
+                { type: 'text-delta', id: 'a', delta: json(SALIDA, 2) },
+              ]),
+            );
+            cerrar = () => {
+              c.enqueue(
+                bytes([
+                  { type: 'text-end', id: 'a' },
+                  { type: 'finish-step' },
+                  { type: 'finish' },
+                ]),
+              );
+              c.enqueue(new TextEncoder().encode('data: [DONE]\n\n'));
+              c.close();
+            };
+          },
+        }),
+      });
+      const user = userEvent.setup();
+      await render(<Asistente />);
+      await escribirYEnviar(user, 'reservar');
+
+      await screen.findByTestId('asistente-escribiendo');
+      expect(mockUseSalida).not.toHaveBeenCalledWith(expect.anything(), true);
+      expect(screen.queryByRole('button', { name: /Reservar/ })).toBeNull();
+
+      await act(async () => cerrar());
+      expect(
+        await screen.findByRole('button', { name: /Reservar/ }),
+      ).toBeOnTheScreen();
+      expect(mockUseSalida).toHaveBeenCalledWith(SALIDA, true);
+    });
+  });
+
+  describe('respuesta sin nada visible (punto 4)', () => {
+    it('un preparar_reserva con enlace que no encaja no cuenta como visible', async () => {
+      mockFetch.mockResolvedValue(
+        respuesta(
+          herramienta(
+            'preparar_reserva',
+            { salida_id: SALIDA, personas: 2 },
+            { ok: true, url: 'https://otro.example/x', resumen: 'Resumen X' },
+          ),
+        ),
+      );
+      const user = userEvent.setup();
+      await render(<Asistente />);
+      await escribirYEnviar(user, 'reservar');
+
+      expect(
+        await screen.findByTestId('asistente-sin-respuesta'),
+      ).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: /Reservar/ })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Reintentar' })).toBeEnabled();
+    });
+
+    it('muestra "no pudo terminar" y Reintentar, y no reenvía solo', async () => {
+      mockFetch
+        .mockResolvedValueOnce(respuesta([]))
+        .mockResolvedValueOnce(respuesta(texto('a', 'Ahora sí.')));
+      const user = userEvent.setup();
+      await render(<Asistente />);
+      await escribirYEnviar(user, 'hola');
+
+      expect(
+        await screen.findByTestId('asistente-sin-respuesta'),
+      ).toBeOnTheScreen();
+      expect(
+        screen.getByText('El asistente no pudo terminar la respuesta.'),
+      ).toBeOnTheScreen();
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+      expect(anunciar).toHaveBeenCalledWith(
+        'El asistente no pudo terminar la respuesta.',
+      );
+
+      await user.press(screen.getByRole('button', { name: 'Reintentar' }));
+      expect(await screen.findByText('Ahora sí.')).toBeOnTheScreen();
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+      expect(screen.queryByTestId('asistente-sin-respuesta')).toBeNull();
+    });
+
+    it('con solo espacios en el texto también', async () => {
+      mockFetch.mockResolvedValue(respuesta(texto('a', '   ')));
+      const user = userEvent.setup();
+      await render(<Asistente />);
+      await escribirYEnviar(user, 'hola');
+      expect(
+        await screen.findByTestId('asistente-sin-respuesta'),
+      ).toBeOnTheScreen();
+    });
+
+    it('con una tarjeta visible no aparece', async () => {
+      mockFetch.mockResolvedValue(
+        respuesta(herramienta('buscar_tours', {}, { tours: [TOUR] })),
+      );
+      const user = userEvent.setup();
+      await render(<Asistente />);
+      await escribirYEnviar(user, 'canopy');
+      await screen.findByRole('link');
+      expect(screen.queryByTestId('asistente-sin-respuesta')).toBeNull();
+    });
+
+    it('sin conexión Reintentar queda deshabilitado', async () => {
+      mockFetch.mockResolvedValue(respuesta([]));
+      const user = userEvent.setup();
+      await render(<Asistente />);
+      await escribirYEnviar(user, 'hola');
+      await screen.findByTestId('asistente-sin-respuesta');
+      mockConectado = false;
+      await screen.rerender(<Asistente />);
+      expect(screen.getByRole('button', { name: 'Reintentar' })).toBeDisabled();
+    });
+  });
+
+  describe('límite diario (punto 5)', () => {
+    const conLimite = async () => {
+      mockFetch.mockImplementation(async () =>
+        error(429, { error: 'LIMITE', whatsapp: null }),
+      );
+      const user = userEvent.setup();
+      await render(<Asistente />);
+      await escribirYEnviar(user, 'hola');
+      await screen.findByTestId('asistente-limite');
+      return user;
+    };
+
+    it('al volver a la pestaña se limpia el aviso y se puede escribir, sin reenviar nada', async () => {
+      await conLimite();
+      expect(screen.getByTestId('asistente-entrada')).toBeDisabled();
+
+      await act(async () => mockEnfocar?.());
+
+      expect(screen.queryByTestId('asistente-limite')).toBeNull();
+      expect(screen.getByTestId('asistente-entrada')).toBeEnabled();
+      // Limpiar el aviso no es una respuesta vacía.
+      expect(screen.queryByTestId('asistente-sin-respuesta')).toBeNull();
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('al volver a la app (AppState activo) también', async () => {
+      await conLimite();
+
+      await act(async () => oyentesAppState.forEach((cb) => cb('background')));
+      expect(screen.getByTestId('asistente-limite')).toBeOnTheScreen();
+      await act(async () => oyentesAppState.forEach((cb) => cb('active')));
+
+      expect(screen.queryByTestId('asistente-limite')).toBeNull();
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('al cerrar la pantalla se da de baja el oyente de AppState', async () => {
+      await render(<Asistente />);
+      expect(quitarAppState).not.toHaveBeenCalled();
+      await screen.unmount();
+      expect(quitarAppState).toHaveBeenCalledTimes(1);
+    });
+
+    it('si el servidor vuelve a responder 429, el aviso reaparece', async () => {
+      const user = await conLimite();
+      await act(async () => mockEnfocar?.());
+      await escribirYEnviar(user, 'otra vez');
+
+      expect(await screen.findByTestId('asistente-limite')).toBeOnTheScreen();
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+    });
+
+    it('otros errores no se limpian al volver a la pestaña', async () => {
+      mockFetch.mockResolvedValue(error(503, { error: 'NO_DISPONIBLE' }));
+      const user = userEvent.setup();
+      await render(<Asistente />);
+      await escribirYEnviar(user, 'hola');
+      await screen.findByTestId('asistente-no-disponible');
+
+      await act(async () => mockEnfocar?.());
+      expect(screen.getByTestId('asistente-no-disponible')).toBeOnTheScreen();
+    });
+  });
+
+  describe('scroll (punto 6)', () => {
+    const scrollToEnd = () =>
+      (ScrollView.prototype as unknown as { scrollToEnd: jest.Mock })
+        .scrollToEnd;
+    const desplazar = async (y: number, alto = 2000) => {
+      await fireEvent.scroll(screen.getByTestId('chat-lista'), {
+        nativeEvent: {
+          contentOffset: { y },
+          contentSize: { height: alto, width: 375 },
+          layoutMeasurement: { height: 600, width: 375 },
+        },
+      });
+    };
+    const creceElContenido = async () => {
+      await fireEvent(
+        screen.getByTestId('chat-lista'),
+        'contentSizeChange',
+        375,
+        2400,
+      );
+    };
+
+    beforeEach(() => scrollToEnd().mockClear());
+
+    it('si estaba abajo (a menos de 80 px) sigue el final', async () => {
+      await render(<Asistente />);
+      await desplazar(1330); // faltan 70 px
+      await creceElContenido();
+      expect(scrollToEnd()).toHaveBeenCalled();
+    });
+
+    it('si subió a leer (a más de 80 px) no la mueve', async () => {
+      await render(<Asistente />);
+      await desplazar(1000); // faltan 400 px
+      scrollToEnd().mockClear();
+      await creceElContenido();
+      expect(scrollToEnd()).not.toHaveBeenCalled();
+    });
+
+    it('al enviar un mensaje propio baja siempre', async () => {
+      mockFetch.mockResolvedValue(respuesta(texto('a', 'Hola.')));
+      const user = userEvent.setup();
+      await render(<Asistente />);
+      await desplazar(0);
+      await user.type(screen.getByTestId('asistente-entrada'), 'hola');
+      await user.press(screen.getByRole('button', { name: 'Enviar' }));
+      scrollToEnd().mockClear();
+      await creceElContenido();
+      expect(scrollToEnd()).toHaveBeenCalled();
+    });
   });
 
   it('etiquetas accesibles: título, entrada, enviar y tarjeta', async () => {

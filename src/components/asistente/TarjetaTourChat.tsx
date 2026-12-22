@@ -1,4 +1,5 @@
 import { Image, Pressable, Text, View } from 'react-native';
+import { useTextoGrande } from '@/hooks/useZonaSegura';
 import { t } from '@/lib/i18n';
 import { urlImagen } from '@/lib/imagenes';
 import type { TourParaChat } from '@/lib/asistente';
@@ -14,6 +15,8 @@ const linea = { boxShadow: '0 1px 0 rgba(27, 20, 16, 0.08)' } as const;
 
 /** Tarjeta de un tour que encontró el asistente. Tocarla abre el tour. */
 export function TarjetaTourChat({ tour, onPress, testID }: Props) {
+  // Con texto grande la miniatura pasa arriba, a todo el ancho, y los datos abajo.
+  const apilada = useTextoGrande();
   const proxima = tour.salidas[0];
   const textoProxima = proxima
     ? t('Asistente.proxima', {
@@ -39,31 +42,38 @@ export function TarjetaTourChat({ tour, onPress, testID }: Props) {
       testID={testID}
       className="w-full self-start overflow-hidden rounded-tarjeta border border-borde bg-superficie active:opacity-80"
     >
-      <Image
-        source={{ uri: urlImagen(tour.imagen_url) }}
-        accessible={false}
-        resizeMode="cover"
-        className="aspect-[4/3] w-full bg-borde"
-      />
-      <View className="gap-1 p-md">
-        <Text
-          maxFontSizeMultiplier={1.5}
-          className="font-display text-subtitulo uppercase text-carbon"
-        >
-          {tour.tour}
-        </Text>
-        <Text className="font-label text-etiqueta text-texto-suave">
-          {tour.negocio}
-        </Text>
-        <Text className="font-label text-cuerpo text-carbon">
-          {tour.precio_texto}
-          <Text className="font-body">{` · ${tour.duracion_texto}`}</Text>
-        </Text>
-        {textoProxima ? (
-          <Text className="font-body text-etiqueta text-exito">
-            {textoProxima}
+      <View
+        testID="tarjeta-tour-fila"
+        className={apilada ? 'gap-md p-md' : 'flex-row gap-md p-md'}
+      >
+        <Image
+          source={{ uri: urlImagen(tour.imagen_url) }}
+          accessible={false}
+          resizeMode="cover"
+          className={`aspect-[4/3] rounded-control bg-borde ${
+            apilada ? 'w-full' : 'w-[104px] self-start'
+          }`}
+        />
+        <View className="flex-1 gap-1">
+          <Text
+            maxFontSizeMultiplier={1.5}
+            className="font-display text-subtitulo uppercase text-carbon"
+          >
+            {tour.tour}
           </Text>
-        ) : null}
+          <Text className="font-label text-etiqueta text-texto-suave">
+            {tour.negocio}
+          </Text>
+          <Text className="font-label text-cuerpo text-carbon">
+            {tour.precio_texto}
+            <Text className="font-body">{` · ${tour.duracion_texto}`}</Text>
+          </Text>
+          {textoProxima ? (
+            <Text className="font-body text-etiqueta text-exito">
+              {textoProxima}
+            </Text>
+          ) : null}
+        </View>
       </View>
     </Pressable>
   );

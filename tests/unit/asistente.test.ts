@@ -131,3 +131,33 @@ describe('limpiarTextoAsistente', () => {
     expect(limpiarTextoAsistente('Listo {"salida_id": "ab')).toBe('Listo');
   });
 });
+
+describe('reserva con enlace que no encaja en la app', () => {
+  const mensaje = (url: string) =>
+    ({
+      id: 'm',
+      role: 'assistant',
+      parts: [
+        {
+          type: 'tool-preparar_reserva',
+          toolCallId: 'x',
+          state: 'output-available',
+          input: {},
+          output: { ok: true, url, resumen: 'Resumen' },
+        },
+      ],
+    }) as never;
+
+  it('no es un bloque visible ni cuenta como reserva lista', () => {
+    expect(bloquesDelMensaje(mensaje('https://otro.example/x'))).toEqual([]);
+    expect(tieneReservaLista(mensaje('https://otro.example/x'))).toBe(false);
+  });
+
+  it('con un enlace válido sí', () => {
+    const m = mensaje(
+      '/es/aventuras-rincon/canopy-rincon?salida=3f2b8c1e-9a4d-4e6b-8f10-2c7d5a9b1e44&personas=2',
+    );
+    expect(bloquesDelMensaje(m)).toHaveLength(1);
+    expect(tieneReservaLista(m)).toBe(true);
+  });
+});

@@ -41,11 +41,13 @@ export function salidaReservable(
 /**
  * Datos públicos de una salida (RLS `salidas_publico`, `tours_publico` y
  * `negocios_publico`). `null` si no existe, no es visible o su tour o negocio no
- * están activos.
+ * están activos. Con `habilitada` en false no consulta (el asistente solo la pide
+ * cuando hay una reserva escrita por consultar).
  */
-export function useSalida(id: string) {
+export function useSalida(id: string, habilitada = true) {
   return useQuery({
     queryKey: ['salida', id],
+    enabled: habilitada,
     staleTime: 60 * 1000,
     queryFn: async (): Promise<SalidaReserva | null> => {
       if (!uuid.safeParse(id).success) return null;
