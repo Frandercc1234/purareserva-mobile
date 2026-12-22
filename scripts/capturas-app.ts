@@ -1,5 +1,5 @@
 /// <reference types="node" />
-// Capturas de la app (paso 8) a partir de su versión web de Expo.
+// Capturas de la app (pasos 8 y 9) a partir de su versión web de Expo.
 //
 //   1. `npx expo export -p web` a una carpeta temporal (usa el .env: claves públicas).
 //   2. Sirve esa carpeta en un puerto libre (nunca 8081 ni 8099), solo en 127.0.0.1.
@@ -139,6 +139,13 @@ async function main() {
       hasTouch: true,
       locale: 'es-CR',
     });
+    // Seguridad: ninguna captura puede crear, consultar ni cancelar reservas. Toda llamada a
+    // /api/movil se corta antes de salir y, si hubo alguna, el script falla.
+    let llamadasApi = 0;
+    await contexto.route('**/api/movil/**', (ruta) => {
+      llamadasApi++;
+      return ruta.abort();
+    });
     const page = await contexto.newPage();
     const errores: string[] = [];
     page.on('pageerror', (e) => errores.push(e.message));
@@ -194,6 +201,31 @@ async function main() {
       .scrollIntoViewIfNeeded()
       .catch(() => undefined);
     await foto('03c-tour-personas');
+
+    // 05 Reservar: se llega desde el tour con la salida elegida y 2 personas.
+    // Solo se envía el formulario VACÍO: la validación es local y no llama a la API.
+    await page.getByRole('button', { name: 'Reservar', exact: true }).click();
+    await page.getByRole('heading', { name: 'Tus datos' }).waitFor();
+    await page.waitForTimeout(400);
+    await foto('05-reservar');
+    await page.getByRole('button', { name: /^Pagar depósito/ }).click();
+    await page.getByText('Ingresá tu nombre (mínimo 2 letras)').waitFor();
+    await page.waitForTimeout(400);
+    await foto('05b-reservar-errores');
+    // Formulario lleno, SIN enviar.
+    await page.getByLabel('Nombre completo').fill('Laura Jiménez');
+    await page.getByLabel('Correo electrónico').fill('laura@example.com');
+    await page
+      .getByLabel('Teléfono (con código de país)')
+      .fill('+1 555 123 4567');
+    await page.getByTestId('aviso-prueba').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    await foto('05c-reservar-lleno');
+    if (llamadasApi > 0) {
+      throw new Error(
+        `Las capturas intentaron ${llamadasApi} llamada(s) a /api/movil.`,
+      );
+    }
 
     // 04 Negocio
     await page.goto(`${base}/negocio/aventuras-rincon`, {

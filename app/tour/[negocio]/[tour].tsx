@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BarraReserva } from '@/components/tour/BarraReserva';
 import { SalidaPicker } from '@/components/tour/SalidaPicker';
 import {
+  Aviso,
   Cargando,
   ErrorCarga,
   FilaVolver,
@@ -26,6 +27,13 @@ import { formatearDuracion } from '@/lib/fechas';
 import { t, useIdioma } from '@/lib/i18n';
 import { urlImagen } from '@/lib/imagenes';
 import { enlaceWhatsApp } from '@/lib/texto';
+
+// Avisos que puede traer la ruta al volver de reservar (?aviso=SIN_CUPO, ...).
+const AVISOS_RESERVA = new Set([
+  'SIN_CUPO',
+  'SALIDA_NO_DISPONIBLE',
+  'SALIDA_NO_EXISTE',
+]);
 
 // Igual que la web: el tope es el de reservaSchema (50) o los cupos libres de la salida.
 const MAX_PERSONAS = 50;
@@ -64,6 +72,7 @@ export default function PantallaTour() {
     tour: string;
     salida?: string;
     personas?: string;
+    aviso?: string;
   }>();
   const router = useRouter();
   const idioma = useIdioma();
@@ -187,6 +196,13 @@ export default function PantallaTour() {
         </View>
 
         <View className="mt-lg px-md">
+          {params.aviso && AVISOS_RESERVA.has(params.aviso) ? (
+            <View className="mb-md">
+              <Aviso variante="error" testID="aviso-reserva">
+                {t(`Reserva.errores.${params.aviso}`)}
+              </Aviso>
+            </View>
+          ) : null}
           <Text
             accessibilityRole="header"
             maxFontSizeMultiplier={1.5}

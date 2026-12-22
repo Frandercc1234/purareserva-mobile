@@ -1,7 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
-import { onlineManager, QueryClient } from '@tanstack/react-query';
+import {
+  defaultShouldDehydrateQuery,
+  type DehydrateOptions,
+  onlineManager,
+  QueryClient,
+} from '@tanstack/react-query';
+import { esTokenValido } from '@/lib/almacen';
 
 export const CLAVE_QUERY = 'pr.query';
 
@@ -26,6 +32,45 @@ export const persister = createAsyncStoragePersister({
   storage: AsyncStorage,
   key: CLAVE_QUERY,
 });
+
+/**
+ * true si el valor tiene algo que parezca un token de reserva: una propiedad `token` o
+ * `tokens`, o un texto con el formato exacto de un token. Puede dar falsos positivos (un
+ * texto cualquiera de 43 caracteres con ese alfabeto): en ese caso esa consulta solo deja
+ * de guardarse en el teléfono, que es lo seguro.
+ */
+export function contieneToken(valor: unknown, profundidad = 0): boolean {
+  if (profundidad > 10) return true; // demasiado anidado para revisarlo: no se guarda
+  if (typeof valor === 'string') return esTokenValido(valor);
+  if (valor === null || typeof valor !== 'object') return false;
+  if (Array.isArray(valor)) {
+    return valor.some((v) => contieneToken(v, profundidad + 1));
+  }
+  return Object.entries(valor).some(
+    ([clave, v]) =>
+      clave === 'token' ||
+      clave === 'tokens' ||
+      contieneToken(v, profundidad + 1),
+  );
+}
+
+/**
+ * Qué se guarda en `pr.query` (defensa en profundidad: ninguna consulta con tokens debería
+ * llegar a la caché, pero si llega, no se escribe en el teléfono):
+ * - solo consultas terminadas con éxito (lo de siempre de TanStack Query);
+ * - nunca las marcadas con `meta: { persist: false }`;
+ * - nunca las que tengan un token en la clave o en los datos;
+ * - nunca mutaciones: sus variables pueden llevar email y teléfono.
+ * La consulta de estado del pago (cada 3 s) ni siquiera usa TanStack Query.
+ */
+export const opcionesDeshidratar: DehydrateOptions = {
+  shouldDehydrateQuery: (query) =>
+    defaultShouldDehydrateQuery(query) &&
+    query.meta?.persist !== false &&
+    !contieneToken(query.queryKey) &&
+    !contieneToken(query.state.data),
+  shouldDehydrateMutation: () => false,
+};
 
 // Las consultas se pausan sin conexión y siguen solas al volver.
 onlineManager.setEventListener((setOnline) =>

@@ -12,6 +12,12 @@ type Props = Omit<TextInputProps, 'style' | 'className'> & {
   error?: string;
   ayuda?: string;
   deshabilitado?: boolean;
+  /**
+   * Anunciar el error al lector de pantalla cuando aparece (por defecto, sí). Un
+   * formulario que anuncia todos sus errores en un solo mensaje lo pone en false para
+   * que no haya anuncios dobles.
+   */
+  anunciarError?: boolean;
   ref?: Ref<ComponentRef<typeof TextInput>>;
 };
 
@@ -20,14 +26,15 @@ export function Campo({
   error,
   ayuda,
   deshabilitado = false,
+  anunciarError = true,
   ref,
   ...resto
 }: Props) {
   // Los errores de formulario se anuncian al lector de pantalla.
   useEffect(() => {
-    if (error)
+    if (error && anunciarError)
       AccessibilityInfo.announceForAccessibility(`${etiqueta}: ${error}`);
-  }, [error, etiqueta]);
+  }, [error, etiqueta, anunciarError]);
 
   const borde = error
     ? 'border-error'

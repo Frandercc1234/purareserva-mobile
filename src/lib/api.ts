@@ -61,38 +61,55 @@ const cuerpoError = z.object({
   campos: z.record(z.string(), z.string()).optional(),
 });
 
-/** POST JSON. Devuelve el cuerpo de una respuesta 2xx o lanza ApiError. */
+/** Tiempo máximo de una llamada (respuesta y cuerpo). Al pasarlo cuenta como SIN_CONEXION. */
+export const TIEMPO_MAXIMO = 20_000;
+
+/**
+ * POST JSON. Devuelve el cuerpo de una respuesta 2xx o lanza ApiError. Si la red falla o
+ * pasan 20 s sin respuesta completa, lanza SIN_CONEXION: quien llama no sabe si el
+ * servidor llegó a procesar el pedido.
+ */
 async function post(grupo: Grupo, ruta: string, cuerpo: unknown) {
   const url = `${sitio()}${ruta}`;
-  let res: Response;
+  const control = new AbortController();
+  const corte = setTimeout(() => control.abort(), TIEMPO_MAXIMO);
   try {
-    res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(cuerpo),
-    });
-  } catch {
-    throw new ApiError(grupo, 'SIN_CONEXION');
-  }
+    let res: Response;
+    try {
+      res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(cuerpo),
+        signal: control.signal,
+      });
+    } catch {
+      throw new ApiError(grupo, 'SIN_CONEXION');
+    }
 
-  let datos: unknown;
-  try {
-    datos = await res.json();
-  } catch {
-    throw new ApiError(grupo, 'DESCONOCIDO');
-  }
+    let datos: unknown;
+    try {
+      datos = await res.json();
+    } catch {
+      throw new ApiError(
+        grupo,
+        control.signal.aborted ? 'SIN_CONEXION' : 'DESCONOCIDO',
+      );
+    }
 
-  if (!res.ok) {
-    const e = cuerpoError.safeParse(datos);
-    const codigo =
-      e.success && (CODIGOS as readonly string[]).includes(e.data.error)
-        ? (e.data.error as CodigoError)
-        : 'DESCONOCIDO';
-    const campos =
-      codigo === 'VALIDACION' && e.success ? e.data.campos : undefined;
-    throw new ApiError(grupo, codigo, campos);
+    if (!res.ok) {
+      const e = cuerpoError.safeParse(datos);
+      const codigo =
+        e.success && (CODIGOS as readonly string[]).includes(e.data.error)
+          ? (e.data.error as CodigoError)
+          : 'DESCONOCIDO';
+      const campos =
+        codigo === 'VALIDACION' && e.success ? e.data.campos : undefined;
+      throw new ApiError(grupo, codigo, campos);
+    }
+    return datos;
+  } finally {
+    clearTimeout(corte);
   }
-  return datos;
 }
 
 function validar<T>(grupo: Grupo, esquema: z.ZodType<T>, datos: unknown): T {
@@ -124,11 +141,11 @@ function esUrlCheckout(valor: string): boolean {
     return false;
   }
 }
-const urlCheckout = z.string().refine(esUrlCheckout);
-
+// La URL se revisa aparte: si no es de Stripe Checkout no se abre, pero el token (que es
+// válido) no se descarta, para que la reserva quede guardada en Mis reservas.
 const respuestaCrear = z.object({
   token,
-  url_pago: urlCheckout,
+  url_pago: z.string(),
   expira_en: z.string(),
 });
 
@@ -168,7 +185,12 @@ const respuestaCancelar = z.object({
   reembolso: z.boolean(),
 });
 
-export type ReservaCreada = z.infer<typeof respuestaCrear>;
+export type ReservaCreada = {
+  token: string;
+  /** null si el servidor devolvió una URL que no es de Stripe Checkout: no se abre. */
+  url_pago: string | null;
+  expira_en: string;
+};
 export type ReservaCancelada = z.infer<typeof respuestaCancelar>;
 
 /** POST /api/movil/reservas. Errores con textos de `Reserva.errores`. */
@@ -176,7 +198,11 @@ export async function crearReserva(
   datos: ReservaInput,
 ): Promise<ReservaCreada> {
   const r = await post('Reserva', '/api/movil/reservas', datos);
-  return validar('Reserva', respuestaCrear, r);
+  const creada = validar('Reserva', respuestaCrear, r);
+  return {
+    ...creada,
+    url_pago: esUrlCheckout(creada.url_pago) ? creada.url_pago : null,
+  };
 }
 
 /**

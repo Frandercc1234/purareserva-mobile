@@ -44,6 +44,21 @@ describe('Campo', () => {
     expect(anunciar).toHaveBeenCalledWith('Email: Ingrese un email válido.');
   });
 
+  it('con anunciarError={false} muestra el error pero no lo anuncia', async () => {
+    await render(
+      <Campo
+        etiqueta="Email"
+        error="Ingrese un email válido."
+        anunciarError={false}
+      />,
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Ingrese un email válido.',
+    );
+    expect(anunciar).not.toHaveBeenCalled();
+  });
+
   it('sin error no muestra alerta ni anuncia nada', async () => {
     await render(
       <Campo etiqueta="Email" ayuda="Le enviamos la confirmación." />,

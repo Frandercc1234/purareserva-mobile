@@ -16,6 +16,7 @@ import { BannerSinConexion } from '@/components/ui';
 import { cargarIdioma } from '@/lib/i18n';
 import {
   MAX_EDAD_CACHE,
+  opcionesDeshidratar,
   persister,
   queryClient,
   VERSION_CACHE,
@@ -52,6 +53,7 @@ export default function RootLayout() {
         persister,
         maxAge: MAX_EDAD_CACHE,
         buster: VERSION_CACHE,
+        dehydrateOptions: opcionesDeshidratar,
       }}
     >
       <StatusBar style="dark" />
@@ -65,6 +67,10 @@ export default function RootLayout() {
           />
           <Stack.Screen
             name="tour/[negocio]/[tour]"
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="reservar/[salida]"
             options={{ headerShown: false }}
           />
         </Stack>

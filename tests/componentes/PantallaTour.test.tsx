@@ -182,6 +182,22 @@ describe('Pantalla del tour', () => {
     expect(screen.getByText('US$195')).toBeOnTheScreen();
   });
 
+  it('al volver de reservar sin cupo muestra el aviso', async () => {
+    mockParams = { aviso: 'SIN_CUPO' };
+    await render(<PantallaTour />);
+
+    expect(screen.getByTestId('aviso-reserva')).toHaveTextContent(
+      'Ya no quedan suficientes cupos en esta salida',
+    );
+  });
+
+  it('ignora un aviso desconocido en la ruta', async () => {
+    mockParams = { aviso: 'Reserva.titulo' };
+    await render(<PantallaTour />);
+
+    expect(screen.queryByTestId('aviso-reserva')).not.toBeOnTheScreen();
+  });
+
   it('ignora una salida del enlace que está agotada', async () => {
     mockParams = { salida: 's3', personas: '2' };
     await render(<PantallaTour />);

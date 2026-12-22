@@ -103,6 +103,7 @@ describe('crearReserva', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(datos),
+      signal: expect.any(AbortSignal),
     });
   });
 
@@ -190,10 +191,55 @@ describe('crearReserva', () => {
     'https://usuario:clave@checkout.stripe.com/c/pay/cs_test_1',
     'https://checkout.stripe.com:8443/c/pay/cs_test_1',
     'no es una url',
-  ])('rechaza url_pago fuera de Stripe Checkout (%s)', async (url) => {
-    responder(200, { token: TOKEN, url_pago: url, expira_en: 'x' });
-    const e = await errorDe(crearReserva(datos));
-    expect(e.codigo).toBe('DESCONOCIDO');
+  ])(
+    'url_pago fuera de Stripe Checkout no se devuelve, pero el token sí (%s)',
+    async (url) => {
+      responder(200, { token: TOKEN, url_pago: url, expira_en: 'x' });
+      await expect(crearReserva(datos)).resolves.toEqual({
+        token: TOKEN,
+        url_pago: null,
+        expira_en: 'x',
+      });
+    },
+  );
+
+  describe('con una red que no responde', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it('a los 20 s corta la llamada y da SIN_CONEXION', async () => {
+      fetchMock.mockImplementationOnce(
+        (_url: string, init: RequestInit) =>
+          new Promise((_ok, fallo) => {
+            init.signal?.addEventListener('abort', () =>
+              fallo(new Error('abortada')),
+            );
+          }),
+      );
+      const p = errorDe(crearReserva(datos));
+      await jest.advanceTimersByTimeAsync(19_999);
+      expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(false);
+      await jest.advanceTimersByTimeAsync(1);
+      expect((await p).codigo).toBe('SIN_CONEXION');
+    });
+
+    it('si el cuerpo no llega en 20 s también da SIN_CONEXION', async () => {
+      fetchMock.mockImplementationOnce(
+        async (_url: string, init: RequestInit) => ({
+          ok: true,
+          status: 200,
+          json: () =>
+            new Promise((_ok, fallo) => {
+              init.signal?.addEventListener('abort', () =>
+                fallo(new Error('abortada')),
+              );
+            }),
+        }),
+      );
+      const p = errorDe(crearReserva(datos));
+      await jest.advanceTimersByTimeAsync(20_000);
+      expect((await p).codigo).toBe('SIN_CONEXION');
+    });
   });
 
   it('acepta url_pago de Stripe Checkout', async () => {

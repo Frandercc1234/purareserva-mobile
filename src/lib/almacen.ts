@@ -89,14 +89,15 @@ function enFila<T>(tarea: () => Promise<T>): Promise<T> {
 
 /**
  * Agrega un token al final. Si ya estaba, no cambia nada. Al pasar de 20 se
- * borra el más viejo con estado final (según `esFinal`, que da quien llama:
- * el almacén no consulta la red); si ninguno es final, el más viejo. El token
- * recién agregado nunca se borra. Lanza si el token no tiene formato válido o
- * si no se pudo guardar.
+ * borra el más viejo con estado final según `esFinal` (que da quien llama: el
+ * almacén no consulta la red). Nunca se borra un token cuya reserva no sea
+ * final: si ninguno lo es, no se guarda nada y lanza. El token recién agregado
+ * nunca se borra. También lanza si el token no tiene formato válido o si no se
+ * pudo guardar. Los mensajes de error nunca incluyen el token.
  */
 export function agregarToken(
   token: string,
-  esFinal: EsFinal = () => false,
+  esFinal: EsFinal,
 ): Promise<string[]> {
   if (!esTokenValido(token)) {
     return Promise.reject(new Error('Token con formato inválido'));
@@ -108,11 +109,23 @@ export function agregarToken(
     while (tokens.length > MAX_TOKENS) {
       const candidatos = tokens.slice(0, -1);
       const i = candidatos.findIndex((t) => esFinal(t));
-      tokens.splice(i === -1 ? 0 : i, 1);
+      if (i === -1) {
+        throw new Error('No hay lugar para guardar otra reserva');
+      }
+      tokens.splice(i, 1);
     }
     await guardar(tokens);
     return tokens;
   });
+}
+
+/**
+ * Tokens guardados para decidir si hay lugar. A diferencia de `leerTokens`,
+ * lanza si no se pudo leer el almacenamiento: así, ante la duda, no se crea
+ * una reserva que después no se podría guardar.
+ */
+export function leerTokensParaReservar(): Promise<string[]> {
+  return enFila(leerParaEscribir);
 }
 
 /** Quita un token. Si no estaba, no cambia nada. */
