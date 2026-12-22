@@ -13,7 +13,10 @@ type Props = {
   testID?: string;
 };
 
-// Clases completas y literales para que Tailwind las detecte.
+// Clases completas y literales para que Tailwind las detecte. Todas las
+// variantes (también la deshabilitada) llevan `active:scale-[0.97]`: si el botón
+// pasa de deshabilitado a habilitado, NativeWind no debe agregar variables CSS
+// después del primer render (remonta el componente y falla en el iPhone).
 const contenedor: Record<VarianteBoton, string> = {
   primario: 'bg-brasa active:bg-brasa-hover active:scale-[0.97]',
   secundario:
@@ -58,8 +61,8 @@ export function Boton({
       className={`group min-h-[44px] flex-row items-center justify-center gap-sm rounded-control px-5 py-2 ${
         deshabilitado
           ? variante === 'sobre-oscuro'
-            ? 'border border-lena bg-transparent'
-            : 'border border-borde-control bg-transparent'
+            ? 'border border-lena bg-transparent active:scale-[0.97]'
+            : 'border border-borde-control bg-transparent active:scale-[0.97]'
           : contenedor[variante]
       }`}
     >
