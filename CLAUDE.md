@@ -819,6 +819,7 @@ Esta sección va también, tal cual, en el README.
 - **En la versión web, los tokens de reserva quedan en localStorage.** El navegador no tiene un almacenamiento seguro como SecureStore. Quien tenga acceso a ese navegador puede ver y cancelar esas reservas. La versión web tampoco tiene notificaciones.
 - **En la versión web, el token también queda en la URL y en el historial.** La pantalla de detalle es `/reserva/<token>`, igual que el enlace del correo de la web, así que el token aparece en la barra de direcciones y en el historial del navegador. Quien tenga acceso a ese historial puede abrir y cancelar esa reserva. En iOS y Android el token solo aparece en la ruta interna de la app.
 - **Stripe en modo de prueba.** No se cobra dinero real. Se paga con la tarjeta 4242 4242 4242 4242.
+- **Cerrar sesión sin conexión.** Borra la sesión del teléfono, pero el servidor la mantiene válida hasta que venza: el refresh token no se revoca si no hay red.
 - **Sin Universal Links ni App Links verificados.** Los deep links usan el esquema `purareserva://` en el APK y `exp://` en Expo Go.
 - **El modo operador es de solo lectura.** Crear tours, programar salidas o cancelar como dueño se hace en el panel web.
 - **Expo Go depende de la versión de la tienda.** Si Expo Go se actualiza a un SDK nuevo, hay que actualizar el proyecto para que siga abriendo.
