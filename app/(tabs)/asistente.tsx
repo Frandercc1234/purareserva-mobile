@@ -1,23 +1,319 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { t } from '@/lib/i18n';
+import { useChat } from '@ai-sdk/react';
+import { type Href, useRouter } from 'expo-router';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
+import {
+  AccessibilityInfo,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { BotonReservaChat } from '@/components/asistente/BotonReservaChat';
+import { Mensaje } from '@/components/asistente/Mensaje';
+import { TarjetaTourChat } from '@/components/asistente/TarjetaTourChat';
+import { Aviso, Boton } from '@/components/ui';
+import { useConexion } from '@/hooks/useConexion';
+import { useInsetSuperior } from '@/hooks/useZonaSegura';
+import {
+  bloquesDelMensaje,
+  crearTransporte,
+  interpretarError,
+  MAX_CARACTERES,
+  textoDelMensaje,
+  tieneReservaLista,
+} from '@/lib/asistente';
+import { rutaDesdeEnlaceWeb } from '@/lib/enlaces';
+import { t, useIdioma } from '@/lib/i18n';
+import { enlaceWhatsApp } from '@/lib/texto';
 
-export default function Pantalla() {
+export default function Asistente() {
+  useIdioma(); // re-renderiza al cambiar el idioma
+  const router = useRouter();
+  const top = useInsetSuperior();
+  const conectado = useConexion();
+  const [transporte] = useState(() => crearTransporte());
+  const { messages, sendMessage, status, error, regenerate, clearError } =
+    useChat({ transport: transporte });
+  const [texto, setTexto] = useState('');
+  const lista = useRef<ComponentRef<typeof ScrollView>>(null);
+
+  const ocupado = status === 'submitted' || status === 'streaming';
+  const errorChat = interpretarError(error);
+  const limite = errorChat?.tipo === 'limite';
+  const ultimo = messages[messages.length - 1];
+  const puedeEscribir = conectado && !limite;
+  const puedeEnviar = puedeEscribir && !ocupado && texto.trim() !== '';
+
+  // Anuncia al lector de pantalla que está escribiendo y, al terminar, la respuesta.
+  const estadoPrevio = useRef(status);
+  useEffect(() => {
+    const antes = estadoPrevio.current;
+    estadoPrevio.current = status;
+    const ultimoMensaje = messages[messages.length - 1];
+    if (status === 'submitted' && antes !== 'submitted') {
+      AccessibilityInfo.announceForAccessibility(t('Asistente.escribiendo'));
+    } else if (status === 'error' && antes !== 'error') {
+      const e = interpretarError(error);
+      AccessibilityInfo.announceForAccessibility(
+        e?.tipo === 'limite'
+          ? `${t('Asistente.limiteTitulo')}. ${t(
+              e.whatsapp ? 'Asistente.limite' : 'Asistente.limiteSinOperador',
+            )}`
+          : tieneReservaLista(ultimoMensaje)
+            ? t('Asistente.noPudoTerminar')
+            : t('Asistente.noDisponible'),
+      );
+    } else if (
+      status === 'ready' &&
+      (antes === 'streaming' || antes === 'submitted')
+    ) {
+      if (ultimoMensaje?.role !== 'assistant') return;
+      const bloques = bloquesDelMensaje(ultimoMensaje);
+      const dicho = (tipo: 'texto' | 'tour' | 'reserva') =>
+        bloques
+          .map((b) =>
+            b.tipo !== tipo
+              ? ''
+              : b.tipo === 'texto'
+                ? b.texto
+                : b.tipo === 'tour'
+                  ? b.tour.tour
+                  : b.resumen,
+          )
+          .filter(Boolean);
+      // Solo tarjetas o botón de reserva: se anuncian los nombres o el resumen.
+      const plano = (
+        dicho('texto').length > 0
+          ? dicho('texto')
+          : [...dicho('tour'), ...dicho('reserva')]
+      )
+        .join(' ')
+        .replace(/\*\*/g, '')
+        .trim();
+      if (plano) AccessibilityInfo.announceForAccessibility(plano);
+    }
+  }, [status, messages, error]);
+
+  const enviar = (valor: string) => {
+    const limpio = valor.trim();
+    if (!limpio || ocupado || !puedeEscribir) return;
+    clearError();
+    void sendMessage({ text: limpio.slice(0, MAX_CARACTERES) });
+    setTexto('');
+  };
+
+  const abrir = (ruta: string) => {
+    if (ruta !== '/') router.push(ruta as Href);
+  };
+
+  const sugerencias = [t('Asistente.s1'), t('Asistente.s2')];
+  const placeholder = limite
+    ? t('Asistente.limiteEntrada')
+    : !conectado
+      ? t('Asistente.sinConexion')
+      : t('Asistente.placeholder');
+
   return (
-    <View style={styles.contenedor}>
-      <Text accessibilityRole="header" style={styles.titulo}>
-        {t('Tabs.asistente')}
-      </Text>
-      <Text>Pantalla pendiente de construir.</Text>
-    </View>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={{ paddingTop: top }}
+      className="flex-1 bg-hueso"
+    >
+      <View className="gap-1 px-md pb-sm pt-sm">
+        <Text
+          accessibilityRole="header"
+          maxFontSizeMultiplier={1.5}
+          className="font-display text-titulo uppercase text-carbon"
+        >
+          {t('Tabs.asistente')}
+        </Text>
+        <Text className="font-body text-etiqueta text-texto-suave">
+          {t('Asistente.avisoIa')}
+        </Text>
+      </View>
+
+      <ScrollView
+        ref={lista}
+        className="flex-1"
+        contentContainerClassName="gap-md px-md pb-md"
+        keyboardShouldPersistTaps="handled"
+        onContentSizeChange={() =>
+          lista.current?.scrollToEnd({ animated: false })
+        }
+        testID="chat-lista"
+      >
+        {messages.length === 0 ? (
+          <>
+            <Mensaje rol="assistant" texto={t('Asistente.saludo')} />
+            <View className="items-start gap-sm">
+              {sugerencias.map((s) => (
+                <Pressable
+                  key={s}
+                  accessibilityRole="button"
+                  accessibilityLabel={s}
+                  accessibilityState={{ disabled: !puedeEscribir }}
+                  disabled={!puedeEscribir}
+                  onPress={() => enviar(s)}
+                  className={`min-h-[44px] justify-center rounded-control border px-md py-2 active:scale-[0.97] ${
+                    puedeEscribir
+                      ? 'border-carbon bg-superficie'
+                      : 'border-borde-control bg-transparent'
+                  }`}
+                >
+                  <Text
+                    className={`font-label text-etiqueta ${
+                      puedeEscribir ? 'text-carbon' : 'text-texto-suave'
+                    }`}
+                  >
+                    {s}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </>
+        ) : null}
+
+        {messages.map((m) =>
+          m.role === 'user' ? (
+            <Mensaje key={m.id} rol="user" texto={textoDelMensaje(m)} />
+          ) : (
+            <View key={m.id} className="gap-md">
+              {bloquesDelMensaje(m).map((b, i) => {
+                if (b.tipo === 'texto')
+                  return (
+                    <Mensaje
+                      key={`texto-${i}`}
+                      rol="assistant"
+                      texto={b.texto}
+                    />
+                  );
+                if (b.tipo === 'tour')
+                  return (
+                    <TarjetaTourChat
+                      key={b.clave}
+                      tour={b.tour}
+                      onPress={() => abrir(rutaDesdeEnlaceWeb(b.tour.url))}
+                    />
+                  );
+                const ruta = rutaDesdeEnlaceWeb(b.url);
+                // Un enlace que no encaja en la app no ofrece botón.
+                return ruta === '/' ? null : (
+                  <BotonReservaChat
+                    key={b.clave}
+                    resumen={b.resumen}
+                    onPress={() => abrir(ruta)}
+                  />
+                );
+              })}
+            </View>
+          ),
+        )}
+
+        {ocupado ? (
+          <View
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel={t('Asistente.escribiendo')}
+            accessibilityLiveRegion="polite"
+            accessibilityState={{ busy: true }}
+            testID="asistente-escribiendo"
+            className="flex-row items-center gap-sm self-start"
+          >
+            <ActivityIndicator color="#564A3F" accessibilityElementsHidden />
+            <Text className="font-body text-etiqueta text-texto-suave">
+              {t('Asistente.escribiendo')}
+            </Text>
+          </View>
+        ) : null}
+
+        {errorChat?.tipo === 'limite' ? (
+          <View className="gap-sm" testID="asistente-limite">
+            <Aviso variante="aviso" titulo={t('Asistente.limiteTitulo')}>
+              {errorChat.whatsapp
+                ? t('Asistente.limite')
+                : t('Asistente.limiteSinOperador')}
+            </Aviso>
+            <Boton
+              titulo={t('Comun.verTours')}
+              variante="secundario"
+              onPress={() => router.push('/')}
+            />
+            {errorChat.whatsapp ? (
+              <Boton
+                titulo={t('Comun.whatsapp')}
+                variante="secundario"
+                onPress={() =>
+                  void Linking.openURL(enlaceWhatsApp(errorChat.whatsapp!))
+                }
+              />
+            ) : null}
+          </View>
+        ) : null}
+
+        {errorChat?.tipo === 'no-disponible' ? (
+          tieneReservaLista(ultimo) ? (
+            // La reserva ya está lista: el botón basta, sin el aviso de error.
+            <Text className="font-body text-etiqueta text-texto-suave">
+              {t('Asistente.noPudoTerminar')}
+            </Text>
+          ) : (
+            <View
+              className="items-start gap-sm"
+              testID="asistente-no-disponible"
+            >
+              <Aviso variante="error">{t('Asistente.noDisponible')}</Aviso>
+              <Boton
+                titulo={t('Comun.reintentar')}
+                variante="secundario"
+                deshabilitado={!conectado}
+                onPress={() => {
+                  clearError();
+                  void regenerate();
+                }}
+              />
+            </View>
+          )
+        ) : null}
+      </ScrollView>
+
+      <View className="gap-sm border-t border-borde bg-superficie p-md">
+        {!conectado ? (
+          <Aviso variante="aviso" testID="asistente-sin-conexion">
+            {t('Asistente.sinConexion')}
+          </Aviso>
+        ) : null}
+        <View className="flex-row items-end gap-sm">
+          <TextInput
+            value={texto}
+            onChangeText={setTexto}
+            editable={puedeEscribir}
+            multiline
+            maxLength={MAX_CARACTERES}
+            placeholder={placeholder}
+            placeholderTextColor="#564A3F"
+            accessibilityLabel={t('Asistente.placeholder')}
+            accessibilityHint={t('Asistente.ayuda', { max: MAX_CARACTERES })}
+            accessibilityState={{ disabled: !puedeEscribir }}
+            testID="asistente-entrada"
+            className={`max-h-28 min-h-[44px] flex-1 rounded-control border px-3 py-2 font-body text-cuerpo ${
+              puedeEscribir
+                ? 'border-borde-control bg-superficie text-carbon'
+                : 'border-borde bg-hueso text-texto-suave'
+            }`}
+          />
+          <Boton
+            titulo={t('Asistente.enviar')}
+            deshabilitado={!puedeEnviar}
+            onPress={() => enviar(texto)}
+            testID="asistente-enviar"
+          />
+        </View>
+      </View>
+    </KeyboardAvoidingView>
   );
 }
-
-const styles = StyleSheet.create({
-  contenedor: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  titulo: { fontSize: 24, fontWeight: '700', marginBottom: 8 },
-});

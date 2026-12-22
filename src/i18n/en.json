@@ -202,5 +202,25 @@
     "confirmada": "Booking confirmed: {tour}, {fecha}",
     "recordatorioTitulo": "Tomorrow: {tour}",
     "recordatorioCuerpo": "Departs at {hora}. Meeting point: {punto}."
+  },
+  "Asistente": {
+    "vos": "You",
+    "saludo": "Hi. I can help with tours, beaches, weather and transport in Guanacaste. What would you like to know?",
+    "s1": "What tours are there tomorrow?",
+    "s2": "How do I get to Tamarindo?",
+    "avisoIa": "AI-generated answers. Confirm prices and schedules before paying.",
+    "placeholder": "Type your question…",
+    "ayuda": "Maximum {max} characters",
+    "enviar": "Send",
+    "escribiendo": "Typing…",
+    "sinConexion": "You're offline: the assistant needs internet to answer.",
+    "limiteTitulo": "You reached today's limit",
+    "limite": "You can keep browsing the tours or message the operator on WhatsApp.",
+    "limiteSinOperador": "You can keep browsing the tours.",
+    "limiteEntrada": "Limit reached for today",
+    "noDisponible": "The assistant is not available right now. Try again in a few minutes.",
+    "noPudoTerminar": "The assistant could not finish the reply.",
+    "reservar": "Book",
+    "proxima": "Next departure: {fecha} · {cupos}"
   }
 }

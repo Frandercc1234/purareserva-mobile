@@ -202,5 +202,25 @@
     "confirmada": "Reserva confirmada: {tour}, {fecha}",
     "recordatorioTitulo": "Mañana: {tour}",
     "recordatorioCuerpo": "Salida a las {hora}. Punto de encuentro: {punto}."
+  },
+  "Asistente": {
+    "vos": "Vos",
+    "saludo": "Hola. Te ayudo con tours, playas, clima y transporte en Guanacaste. ¿Qué querés saber?",
+    "s1": "¿Qué tours hay mañana?",
+    "s2": "¿Cómo llego a Tamarindo?",
+    "avisoIa": "Respuestas generadas con IA. Confirmá precios y horarios antes de pagar.",
+    "placeholder": "Escribí tu pregunta…",
+    "ayuda": "Máximo {max} caracteres",
+    "enviar": "Enviar",
+    "escribiendo": "Escribiendo…",
+    "sinConexion": "Sin conexión: el asistente necesita internet para responder.",
+    "limiteTitulo": "Llegaste al límite de hoy",
+    "limite": "Podés seguir viendo los tours o escribirle al operador por WhatsApp.",
+    "limiteSinOperador": "Podés seguir viendo los tours.",
+    "limiteEntrada": "Límite alcanzado por hoy",
+    "noDisponible": "El asistente no está disponible ahora. Probá en unos minutos.",
+    "noPudoTerminar": "El asistente no pudo terminar la respuesta.",
+    "reservar": "Reservar",
+    "proxima": "Próxima salida: {fecha} · {cupos}"
   }
 }
