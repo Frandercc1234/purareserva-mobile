@@ -12,6 +12,8 @@ type Props = {
   totalCents: number;
   depositoCents: number;
   idioma: Idioma;
+  /** Por defecto "Depósito a pagar ahora" (reservar). El detalle dice si ya se pagó. */
+  etiquetaDeposito?: string;
 };
 
 function Fila({
@@ -47,6 +49,7 @@ export function ResumenReserva({
   totalCents,
   depositoCents,
   idioma,
+  etiquetaDeposito,
 }: Props) {
   const usd = (c: number) => formatearUSD(c, idioma);
   return (
@@ -72,7 +75,9 @@ export function ResumenReserva({
           {t('Reserva.cantPersonas', { n: personas }, idioma)}
         </Fila>
         <Fila etiqueta={t('Reserva.total', {}, idioma)}>{usd(totalCents)}</Fila>
-        <Fila etiqueta={t('Reserva.depositoAhora', {}, idioma)}>
+        <Fila
+          etiqueta={etiquetaDeposito ?? t('Reserva.depositoAhora', {}, idioma)}
+        >
           {usd(depositoCents)}
         </Fila>
         <Fila etiqueta={t('Reserva.saldo', {}, idioma)}>

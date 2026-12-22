@@ -1,5 +1,5 @@
 /// <reference types="node" />
-// Capturas de la app (pasos 8 y 9) a partir de su versión web de Expo.
+// Capturas de la app (pasos 8 a 10) a partir de su versión web de Expo.
 //
 //   1. `npx expo export -p web` a una carpeta temporal (usa el .env: claves públicas).
 //   2. Sirve esa carpeta en un puerto libre (nunca 8081 ni 8099), solo en 127.0.0.1.
@@ -26,6 +26,79 @@ const RAIZ = resolve(__dirname, '..');
 const SALIDA = join(RAIZ, 'design', 'capturas', 'app');
 const ANCHO = 375;
 const ALTO = 812;
+
+// Mis reservas (paso 10): tokens INVENTADOS (43 caracteres con el formato real) y reservas
+// de mentira. Solo la consulta de estas reservas se responde con datos falsos; cualquier otra
+// llamada a /api/movil se corta y el script falla.
+const TOKENS_CAPTURA = [
+  'capturaInventadaNoEsUnTokenReal_A'.padEnd(43, 'A'),
+  'capturaInventadaNoEsUnTokenReal_B'.padEnd(43, 'B'),
+];
+const RESERVAS_FALSAS = [
+  {
+    token: TOKENS_CAPTURA[0],
+    estado: 'confirmada',
+    nombre: 'Laura Jiménez',
+    personas: 2,
+    idioma: 'es',
+    total_cents: 13000,
+    deposito_cents: 3900,
+    expira_en: '2026-12-21T16:00:00Z',
+    // Miércoles 23 de diciembre de 2026, 8:00 en Costa Rica.
+    inicia_en: '2026-12-23T14:00:00Z',
+    tour: {
+      slug: 'canopy-rincon',
+      nombre_es: 'Canopy en el Rincón',
+      nombre_en: 'Rincón Canopy',
+      punto_encuentro: 'Entrada principal del parque',
+      punto_encuentro_en: 'Main park entrance',
+      imagen_url: null,
+    },
+    negocio: {
+      slug: 'aventuras-rincon',
+      nombre: 'Aventuras Rincón',
+      whatsapp: null,
+      email_contacto: 'contacto@ejemplo.test',
+      horas_cancelacion: 24,
+    },
+    puede_cancelar: true,
+    reembolso_si_cancela: true,
+  },
+  {
+    token: TOKENS_CAPTURA[1],
+    estado: 'pendiente_pago',
+    nombre: 'Laura Jiménez',
+    personas: 3,
+    idioma: 'es',
+    total_cents: 25500,
+    deposito_cents: 6375,
+    expira_en: '2026-12-21T16:00:00Z',
+    // Jueves 24 de diciembre de 2026, 16:30 en Costa Rica.
+    inicia_en: '2026-12-24T22:30:00Z',
+    tour: {
+      slug: 'catamaran-atardecer',
+      nombre_es: 'Catamarán al atardecer',
+      nombre_en: 'Sunset catamaran',
+      punto_encuentro: 'Playa Tamarindo, frente al puesto de salvavidas',
+      punto_encuentro_en: 'Tamarindo Beach, in front of the lifeguard tower',
+      imagen_url: null,
+    },
+    negocio: {
+      slug: 'mar-y-sol',
+      nombre: 'Mar y Sol Tamarindo',
+      whatsapp: null,
+      email_contacto: 'contacto@ejemplo.test',
+      horas_cancelacion: 24,
+    },
+    puede_cancelar: false,
+    reembolso_si_cancela: false,
+  },
+];
+const CORS_SIMULADO = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-methods': 'POST, OPTIONS',
+  'access-control-allow-headers': 'content-type',
+};
 
 const TIPOS: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -139,10 +212,46 @@ async function main() {
       hasTouch: true,
       locale: 'es-CR',
     });
-    // Seguridad: ninguna captura puede crear, consultar ni cancelar reservas. Toda llamada a
-    // /api/movil se corta antes de salir y, si hubo alguna, el script falla.
+    // Seguridad: ninguna captura puede crear, consultar ni cancelar reservas reales. Ninguna
+    // llamada a /api/movil sale a la red: solo mientras `simularMisReservas` está activo se
+    // responde con datos falsos la consulta de los tokens inventados; todo lo demás se corta
+    // y, si hubo alguna llamada cortada, el script falla.
     let llamadasApi = 0;
+    let llamadasSimuladas = 0;
+    let simularMisReservas = false;
     await contexto.route('**/api/movil/**', (ruta) => {
+      const pedido = ruta.request();
+      const esConsultar =
+        new URL(pedido.url()).pathname === '/api/movil/reservas/consultar';
+      if (simularMisReservas && esConsultar) {
+        if (pedido.method() === 'OPTIONS') {
+          return ruta.fulfill({ status: 204, headers: CORS_SIMULADO });
+        }
+        let pedidos: unknown;
+        try {
+          pedidos = (pedido.postDataJSON() as { tokens?: unknown })?.tokens;
+        } catch {
+          pedidos = undefined;
+        }
+        if (
+          pedido.method() === 'POST' &&
+          Array.isArray(pedidos) &&
+          pedidos.length > 0 &&
+          pedidos.every((t) => TOKENS_CAPTURA.includes(t as string))
+        ) {
+          llamadasSimuladas++;
+          return ruta.fulfill({
+            status: 200,
+            headers: CORS_SIMULADO,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              reservas: RESERVAS_FALSAS.filter((r) =>
+                pedidos.includes(r.token),
+              ),
+            }),
+          });
+        }
+      }
       llamadasApi++;
       return ruta.abort();
     });
@@ -227,6 +336,72 @@ async function main() {
       );
     }
 
+    // 06 Mis reservas con dos reservas FALSAS (tokens inventados en el almacenamiento de
+    // esta página; la consulta la responde la intercepción de arriba).
+    await page.evaluate(
+      (tokens) => localStorage.setItem('pr.tokens', JSON.stringify(tokens)),
+      TOKENS_CAPTURA,
+    );
+    simularMisReservas = true;
+    await page.goto(`${base}/reservas`, { waitUntil: 'networkidle' });
+    await page.getByText('Catamarán al atardecer').waitFor();
+    await page.waitForTimeout(400);
+    await foto('06-mis-reservas');
+
+    // Seguridad: la caché guardada (pr.query) no tiene los tokens. El persister escribe con
+    // hasta 1 s de demora.
+    await page.waitForTimeout(1_500);
+    const cache = await page.evaluate(() => localStorage.getItem('pr.query'));
+    if (!cache || !cache.includes('Catamarán al atardecer')) {
+      throw new Error('La caché de Mis reservas no se guardó en pr.query.');
+    }
+    if (TOKENS_CAPTURA.some((t) => cache.includes(t))) {
+      throw new Error('pr.query contiene un token de reserva.');
+    }
+    console.log('  pr.query sin tokens: OK');
+
+    // 07 Detalle de la reserva confirmada.
+    await page.getByRole('button', { name: /^Confirmada\./ }).click();
+    await page.getByText('Punto de encuentro').waitFor();
+    await page.waitForTimeout(400);
+    await foto('07-detalle-reserva');
+
+    // 07b Sin conexión: banner y botón de cancelar deshabilitado (sin tocar la red).
+    try {
+      await contexto.setOffline(true);
+      await page
+        .getByText(
+          'Sin conexión: conectate a internet para cancelar la reserva.',
+        )
+        .waitFor({ timeout: 5_000 });
+      await page.waitForTimeout(300);
+      await foto('07b-detalle-sin-conexion');
+    } catch {
+      console.warn('  (no se pudo simular sin conexión en la web: sin 07b)');
+    } finally {
+      await contexto.setOffline(false);
+    }
+
+    // 06b Mis reservas vacía.
+    await page.evaluate(() => localStorage.setItem('pr.tokens', '[]'));
+    await page.goto(`${base}/reservas`, { waitUntil: 'networkidle' });
+    await page.getByText(/^Todavía no tenés reservas/).waitFor();
+    await foto('06b-mis-reservas-vacio');
+    await page.evaluate(() => localStorage.removeItem('pr.tokens'));
+    simularMisReservas = false;
+
+    if (llamadasApi > 0) {
+      throw new Error(
+        `Las capturas intentaron ${llamadasApi} llamada(s) reales a /api/movil.`,
+      );
+    }
+    if (llamadasSimuladas === 0) {
+      throw new Error('Mis reservas no consultó la API simulada.');
+    }
+    console.log(
+      `  /api/movil: 0 llamadas reales, ${llamadasSimuladas} respondidas con datos falsos`,
+    );
+
     // 04 Negocio
     await page.goto(`${base}/negocio/aventuras-rincon`, {
       waitUntil: 'networkidle',
@@ -234,6 +409,11 @@ async function main() {
     await page.getByRole('heading', { name: 'Aventuras Rincón' }).waitFor();
     await esperarImagenes(page);
     await foto('04-negocio');
+    if (llamadasApi > 0) {
+      throw new Error(
+        `Las capturas intentaron ${llamadasApi} llamada(s) reales a /api/movil.`,
+      );
+    }
 
     if (errores.length) {
       console.warn(`Errores de página (${errores.length}):`);

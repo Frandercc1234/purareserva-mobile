@@ -183,5 +183,16 @@
     "tours": "Tours",
     "sinTours": "This business has no tours yet",
     "error": "We could not load the business."
+  },
+  "MisReservas": {
+    "vacio": "You don't have any bookings yet. The ones you make on this phone show up here.",
+    "noSeActualizo": "Couldn't update. Showing saved data.",
+    "errorCarga": "We couldn't load your bookings.",
+    "noEncontrada": "We couldn't find that booking",
+    "sinConexionCancelar": "You're offline: connect to the internet to cancel the booking.",
+    "cancelarIncierto": "We couldn't confirm whether the booking was cancelled. Check its status before trying again.",
+    "consultarEstado": "Check status",
+    "recordatorioSeProgramara": "Reminder: it will be scheduled for the day before departure, at 6:00 PM.",
+    "sinRecordatorio": "This booking has no reminder."
   }
 }

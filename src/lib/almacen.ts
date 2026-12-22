@@ -155,3 +155,14 @@ export function huellaTokens(tokens: string[]): string {
   }
   return (h >>> 0).toString(16).padStart(8, '0');
 }
+
+/**
+ * Huella de un solo token: identifica una reserva en la caché sin guardar su token. Misma
+ * función que `huellaTokens` (FNV-1a de 32 bits, no criptográfica). Con 20 tokens como
+ * máximo, la probabilidad de que dos den la misma huella es de alrededor de 1 en 20
+ * millones; aun así, quien la usa compara solo contra reservas de tokens guardados en este
+ * teléfono.
+ */
+export function huellaToken(token: string): string {
+  return huellaTokens([token]);
+}

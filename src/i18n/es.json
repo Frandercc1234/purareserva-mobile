@@ -183,5 +183,16 @@
     "tours": "Tours",
     "sinTours": "Este negocio todavía no tiene tours",
     "error": "No pudimos cargar el negocio."
+  },
+  "MisReservas": {
+    "vacio": "Todavía no tenés reservas. Las que hagas en este teléfono aparecen acá.",
+    "noSeActualizo": "No se pudo actualizar. Mostramos los datos guardados.",
+    "errorCarga": "No pudimos cargar tus reservas.",
+    "noEncontrada": "No encontramos esa reserva",
+    "sinConexionCancelar": "Sin conexión: conectate a internet para cancelar la reserva.",
+    "cancelarIncierto": "No pudimos confirmar si se canceló la reserva. Consultá el estado antes de volver a intentar.",
+    "consultarEstado": "Consultar el estado",
+    "recordatorioSeProgramara": "Recordatorio: se programará para el día antes de la salida, a las 18:00.",
+    "sinRecordatorio": "Esta reserva no tiene recordatorio."
   }
 }

@@ -73,6 +73,10 @@ export default function RootLayout() {
             name="reservar/[salida]"
             options={{ headerShown: false }}
           />
+          <Stack.Screen
+            name="reserva/[token]"
+            options={{ headerShown: false }}
+          />
         </Stack>
       </View>
     </PersistQueryClientProvider>
