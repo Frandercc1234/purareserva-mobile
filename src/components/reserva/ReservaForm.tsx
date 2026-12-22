@@ -315,6 +315,9 @@ export function ReservaForm({
             posicionForm.current = e.nativeEvent.layout.y;
           }}
         >
+          <Aviso testID="aviso-demo">
+            {t('Reserva.avisoDemo', {}, idioma)}
+          </Aviso>
           <View
             onLayout={(e) => {
               posiciones.current.nombre = e.nativeEvent.layout.y;

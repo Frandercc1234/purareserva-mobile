@@ -6,13 +6,12 @@ Los nombres de usuarios de prueba y la contraseña (`Prueba123!`) salen del seed
 
 ## Aviso de reservar (cambia un texto existente)
 
-Se agrega la última frase a `Reserva.avisoPrueba` (la parte antes de los dos puntos sigue en negrita).
+Decisión de Frander: la frase de la demo sale de `Reserva.avisoPrueba` y va en un aviso propio arriba de "Nombre completo", con clave nueva `Reserva.avisoDemo` (textos iguales en es y en). El aviso de la tarjeta 4242 se queda donde estaba.
 
-| Clave                 | Español (voseo)                                                                                                                                                                                                            | Inglés                                                                                                                                                                                              |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Reserva.avisoPrueba` | Modo de prueba: no se cobra dinero real. En la página de pago usá la tarjeta 4242 4242 4242 4242, cualquier fecha futura y cualquier CVC. Es una demo pública: conviene usar un nombre, un email y un teléfono inventados. | Test mode: no real money is charged. On the payment page use card 4242 4242 4242 4242, any future date and any CVC. This is a public demo: it's best to use a made-up name, email and phone number. |
-
-Antes terminaba en "...y cualquier CVC." / "...and any CVC.". La frase nueva es: **Es una demo pública: conviene usar un nombre, un email y un teléfono inventados.** / **This is a public demo: it's best to use a made-up name, email and phone number.**
+| Clave                                                                 | Español (voseo)                                                                                                                           | Inglés                                                                                                              |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `Reserva.avisoPrueba` (sin la frase final)                            | Modo de prueba: no se cobra dinero real. En la página de pago usá la tarjeta 4242 4242 4242 4242, cualquier fecha futura y cualquier CVC. | Test mode: no real money is charged. On the payment page use card 4242 4242 4242 4242, any future date and any CVC. |
+| `Reserva.avisoDemo` (nueva, aviso propio arriba de "Nombre completo") | Es una demo pública: conviene usar un nombre, un email y un teléfono inventados.                                                          | This is a public demo: it's best to use a made-up name, email and phone number.                                     |
 
 ## Grupo Operador
 

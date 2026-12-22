@@ -143,8 +143,13 @@ describe('ReservaForm', () => {
     expect(screen.getByText('US$39')).toBeOnTheScreen();
     expect(screen.getByText('US$91')).toBeOnTheScreen();
     expect(screen.getByTestId('aviso-prueba')).toHaveAccessibleName(
-      'Modo de prueba: no se cobra dinero real. En la página de pago usá la tarjeta 4242 4242 4242 4242, cualquier fecha futura y cualquier CVC. Es una demo pública: conviene usar un nombre, un email y un teléfono inventados.',
+      'Modo de prueba: no se cobra dinero real. En la página de pago usá la tarjeta 4242 4242 4242 4242, cualquier fecha futura y cualquier CVC.',
     );
+    // La frase de la demo pública va en su propio aviso, arriba del primer campo.
+    expect(screen.getByTestId('aviso-demo')).toHaveAccessibleName(
+      'Es una demo pública: conviene usar un nombre, un email y un teléfono inventados.',
+    );
+    expect(screen.getByTestId('aviso-demo')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: PAGAR })).toBeEnabled();
   });
 
