@@ -25,35 +25,76 @@ jest.mock('expo-router', () => ({
   }),
 }));
 
-jest.mock('@/hooks/useTour', () => {
-  const { canopy, salidas } = require('./fixtures');
+const mockRefetch = jest.fn();
+let mockSalidas: { id: string; inicia_en: string; libres: number }[] = [];
+let mockConsulta: Record<string, unknown> = {};
+const mockDatos = () => {
+  const { canopy } = require('./fixtures');
   return {
-    useTour: () => ({
-      isPending: false,
-      isError: false,
-      data: {
-        negocio: {
-          id: 'n1',
-          slug: 'aventuras-rincon',
-          nombre: 'Aventuras Rincón',
-          whatsapp: '+506 8888 0000',
-          deposito_pct: 30,
-          horas_cancelacion: 24,
-        },
-        tour: canopy,
-        salidas,
-      },
-    }),
+    negocio: {
+      id: 'n1',
+      slug: 'aventuras-rincon',
+      nombre: 'Aventuras Rincón',
+      whatsapp: '+506 8888 0000',
+      deposito_pct: 30,
+      horas_cancelacion: 24,
+    },
+    tour: canopy,
+    salidas: mockSalidas,
   };
-});
+};
+jest.mock('@/hooks/useTour', () => ({
+  useTour: () => mockConsulta,
+}));
 
 jest.useFakeTimers();
 
 describe('Pantalla del tour', () => {
   beforeEach(async () => {
     mockPush.mockClear();
+    mockRefetch.mockClear();
     mockParams = {};
+    mockSalidas = require('./fixtures').salidas;
+    mockConsulta = {
+      isPending: false,
+      isError: false,
+      fetchStatus: 'idle',
+      data: mockDatos(),
+      refetch: mockRefetch,
+    };
     await cambiarIdioma('es');
+  });
+
+  it('con datos en caché y error de recarga se ven los datos, sin ErrorCarga', async () => {
+    mockConsulta = { ...mockConsulta, isError: true };
+    await render(<PantallaTour />);
+
+    expect(screen.getByText('Canopy en el Rincón')).toBeOnTheScreen();
+    expect(screen.queryByText('No pudimos cargar el tour.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
+  });
+
+  it('con datos en caché y consulta en pausa se ven los datos', async () => {
+    mockConsulta = { ...mockConsulta, fetchStatus: 'paused' };
+    await render(<PantallaTour />);
+
+    expect(screen.getByText('Canopy en el Rincón')).toBeOnTheScreen();
+  });
+
+  it('sin datos y consulta en pausa muestra ErrorCarga y Reintentar llama a refetch', async () => {
+    const user = userEvent.setup();
+    mockConsulta = {
+      data: undefined,
+      isPending: true,
+      isError: false,
+      fetchStatus: 'paused',
+      refetch: mockRefetch,
+    };
+    await render(<PantallaTour />);
+
+    expect(screen.getByText('Sin conexión')).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(mockRefetch).toHaveBeenCalled();
   });
 
   it('muestra los datos del tour en el bloque oscuro', async () => {
@@ -97,9 +138,17 @@ describe('Pantalla del tour', () => {
     });
   });
 
-  it('el máximo de personas es el menor entre 10 y los cupos de la salida', async () => {
+  it('el máximo de personas son los cupos libres de la salida, o 50 si no hay salida elegida', async () => {
     const user = userEvent.setup();
+    mockSalidas = [
+      ...mockSalidas,
+      { id: 's5', inicia_en: '2026-12-24T16:30:00Z', libres: 60 },
+    ];
+    mockConsulta = { ...mockConsulta, data: mockDatos() };
     await render(<PantallaTour />);
+
+    // Sin salida elegida: el tope de reservaSchema.
+    expect(screen.getByText('Máximo 50')).toBeOnTheScreen();
 
     await user.press(
       screen.getByRole('radio', { name: '8:00, 5 cupos libres' }),
@@ -114,6 +163,12 @@ describe('Pantalla del tour', () => {
       screen.getByRole('radio', { name: '10:30, 10 cupos libres' }),
     );
     expect(screen.getByText('Máximo 10')).toBeOnTheScreen();
+
+    // Con más de 50 cupos libres manda el tope de 50.
+    await user.press(
+      screen.getByRole('radio', { name: /^10:30, 60 cupos libres/ }),
+    );
+    expect(screen.getByText('Máximo 50')).toBeOnTheScreen();
   });
 
   it('respeta ?salida y ?personas del enlace', async () => {

@@ -11,6 +11,7 @@ import {
 import { Filtros } from '@/components/tour/Filtros';
 import { TourCard } from '@/components/tour/TourCard';
 import { Boton, Cargando, ErrorCarga, Vacio } from '@/components/ui';
+import { estadoCarga } from '@/hooks/estadoCarga';
 import { useSalidasProximas, useTours } from '@/hooks/useTours';
 import { useInsetSuperior } from '@/hooks/useZonaSegura';
 import {
@@ -141,13 +142,18 @@ export default function Explorar() {
     </View>
   );
 
+  const estado = estadoCarga(tours);
   let vacio: React.ReactElement | undefined;
-  if (tours.isPending) {
+  if (estado === 'cargando') {
     vacio = <Cargando lineas={4} etiqueta={t('Comun.cargando')} />;
-  } else if (tours.isError && !todos) {
+  } else if (estado === 'error' || estado === 'sinConexion') {
     vacio = (
       <ErrorCarga
-        mensaje={t('Explorar.error')}
+        mensaje={
+          estado === 'sinConexion'
+            ? t('Red.sinConexionCorto')
+            : t('Explorar.error')
+        }
         etiquetaReintentar={t('Comun.reintentar')}
         onReintentar={() => void tours.refetch()}
       />

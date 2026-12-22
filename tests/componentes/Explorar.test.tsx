@@ -19,19 +19,22 @@ jest.mock('expo-router', () => ({
 }));
 
 const mockRefetch = jest.fn();
+const mockToursOk = () => ({
+  data: [mockFixtures().canopy, mockFixtures().catamaran],
+  isPending: false,
+  isError: false,
+  fetchStatus: 'idle',
+  refetch: mockRefetch,
+});
+let mockTours: Record<string, unknown> = {};
 jest.mock('@/hooks/useTours', () => ({
-  useTours: () => ({
-    data: [mockFixtures().canopy, mockFixtures().catamaran],
-    isPending: false,
-    isError: false,
-    mockRefetch,
-  }),
+  useTours: () => mockTours,
   useSalidasProximas: () => ({
     data: [
       { tour_id: 't1', inicia_en: '2026-12-22T14:00:00Z', libres: 5 },
       { tour_id: 't3', inicia_en: '2026-12-23T14:00:00Z', libres: 3 },
     ],
-    mockRefetch,
+    refetch: mockRefetch,
   }),
 }));
 
@@ -40,7 +43,42 @@ jest.useFakeTimers();
 describe('Explorar', () => {
   beforeEach(async () => {
     mockPush.mockClear();
+    mockRefetch.mockClear();
+    mockTours = mockToursOk();
     await cambiarIdioma('es');
+  });
+
+  it('con datos en caché y error de recarga se ven los datos, sin ErrorCarga', async () => {
+    mockTours = { ...mockToursOk(), isError: true };
+    await render(<Explorar />);
+
+    expect(screen.getByText('Canopy en el Rincón')).toBeOnTheScreen();
+    expect(screen.queryByText('No pudimos cargar los tours.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
+  });
+
+  it('con datos en caché y consulta en pausa se ven los datos', async () => {
+    mockTours = { ...mockToursOk(), fetchStatus: 'paused' };
+    await render(<Explorar />);
+
+    expect(screen.getByText('Canopy en el Rincón')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
+  });
+
+  it('sin datos y consulta en pausa muestra ErrorCarga y Reintentar llama a refetch', async () => {
+    const user = userEvent.setup();
+    mockTours = {
+      data: undefined,
+      isPending: true,
+      isError: false,
+      fetchStatus: 'paused',
+      refetch: mockRefetch,
+    };
+    await render(<Explorar />);
+
+    expect(screen.getByText('Sin conexión')).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(mockRefetch).toHaveBeenCalled();
   });
 
   it('el buscador no tiene etiqueta visible: solo accessibilityLabel "Buscar tour"', async () => {

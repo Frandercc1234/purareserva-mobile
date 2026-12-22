@@ -10,6 +10,7 @@ import {
   NoEncontrado,
   Vacio,
 } from '@/components/ui';
+import { estadoCarga } from '@/hooks/estadoCarga';
 import { useNegocio } from '@/hooks/useNegocio';
 import { useInsetSuperior } from '@/hooks/useZonaSegura';
 import { t, useIdioma } from '@/lib/i18n';
@@ -24,15 +25,20 @@ export default function PantallaNegocio() {
   const { bottom } = useSafeAreaInsets();
   const consulta = useNegocio(slug);
 
-  if (consulta.isPending || consulta.isError) {
+  const estado = estadoCarga(consulta);
+  if (estado !== 'datos') {
     return (
       <View style={{ paddingTop: top }} className="flex-1 bg-hueso">
         <FilaVolver idioma={idioma} />
-        {consulta.isPending ? (
+        {estado === 'cargando' ? (
           <Cargando lineas={4} etiqueta={t('Comun.cargando')} />
         ) : (
           <ErrorCarga
-            mensaje={t('Negocio.error')}
+            mensaje={
+              estado === 'sinConexion'
+                ? t('Red.sinConexionCorto')
+                : t('Negocio.error')
+            }
             etiquetaReintentar={t('Comun.reintentar')}
             onReintentar={() => void consulta.refetch()}
           />

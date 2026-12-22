@@ -18,6 +18,7 @@ import {
   NoEncontrado,
   Vacio,
 } from '@/components/ui';
+import { estadoCarga } from '@/hooks/estadoCarga';
 import { useTour } from '@/hooks/useTour';
 import { useInsetSuperior } from '@/hooks/useZonaSegura';
 import { formatearUSD } from '@/lib/dinero';
@@ -74,23 +75,24 @@ export default function PantallaTour() {
   const [elegida, setElegida] = useState<string | null>(null);
   const [personasElegidas, setPersonas] = useState<number | null>(null);
 
-  if (consulta.isPending) {
+  const estado = estadoCarga(consulta);
+  if (estado !== 'datos') {
     return (
       <View style={{ paddingTop: top }} className="flex-1 bg-hueso">
         <FilaVolver idioma={idioma} />
-        <Cargando lineas={4} etiqueta={t('Comun.cargando')} />
-      </View>
-    );
-  }
-  if (consulta.isError) {
-    return (
-      <View style={{ paddingTop: top }} className="flex-1 bg-hueso">
-        <FilaVolver idioma={idioma} />
-        <ErrorCarga
-          mensaje={t('Tour.error')}
-          etiquetaReintentar={t('Comun.reintentar')}
-          onReintentar={() => void consulta.refetch()}
-        />
+        {estado === 'cargando' ? (
+          <Cargando lineas={4} etiqueta={t('Comun.cargando')} />
+        ) : (
+          <ErrorCarga
+            mensaje={
+              estado === 'sinConexion'
+                ? t('Red.sinConexionCorto')
+                : t('Tour.error')
+            }
+            etiquetaReintentar={t('Comun.reintentar')}
+            onReintentar={() => void consulta.refetch()}
+          />
+        )}
       </View>
     );
   }
