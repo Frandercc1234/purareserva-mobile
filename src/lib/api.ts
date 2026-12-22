@@ -20,6 +20,7 @@ const CODIGOS: readonly CodigoError[] = [
   'RESERVA_NO_EXISTE',
   'NO_CANCELABLE',
   'STRIPE_ERROR',
+  'LIMITE',
   'DESCONOCIDO',
 ];
 

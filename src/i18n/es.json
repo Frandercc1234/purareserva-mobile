@@ -43,6 +43,7 @@
       "SALIDA_NO_DISPONIBLE": "Esta salida ya no está disponible",
       "SALIDA_NO_EXISTE": "Esta salida no existe",
       "STRIPE_ERROR": "No pudimos iniciar el pago. Intentá de nuevo en unos minutos.",
+      "LIMITE": "Hoy se alcanzó el límite de intentos de reserva. No se creó ninguna reserva. Probá de nuevo mañana.",
       "VALIDACION": "Revisá los datos del formulario",
       "DESCONOCIDO": "Algo salió mal. Intentá de nuevo.",
       "SIN_CONEXION": "Sin conexión. Revisá tu internet e intentá de nuevo."

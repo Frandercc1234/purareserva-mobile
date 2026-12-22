@@ -132,6 +132,27 @@ describe('crearReserva', () => {
     expect(e.message).toBe(e.mensaje);
   });
 
+  it.each([
+    [
+      'es',
+      'Hoy se alcanzó el límite de intentos de reserva. No se creó ninguna reserva. Probá de nuevo mañana.',
+    ],
+    [
+      'en',
+      "Today's booking attempt limit has been reached. No booking was created. Please try again tomorrow.",
+    ],
+  ] as const)('429 LIMITE da su texto en %s', async (idioma, texto) => {
+    await cambiarIdioma(idioma);
+    try {
+      responder(429, { error: 'LIMITE' });
+      const e = await errorDe(crearReserva(datos));
+      expect(e.codigo).toBe('LIMITE');
+      expect(e.mensaje).toBe(texto);
+    } finally {
+      await cambiarIdioma('es');
+    }
+  });
+
   it('400 VALIDACION trae los campos', async () => {
     responder(400, { error: 'VALIDACION', campos: { email: 'Invalid' } });
     const e = await errorDe(crearReserva(datos));

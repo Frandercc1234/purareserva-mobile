@@ -37,7 +37,10 @@ export type FasePago =
   | 'errorLugar'
   /** Falló la red o la respuesta: la reserva pudo haberse creado. Reintento solo manual. */
   | 'incierto'
-  /** Error definitivo del servidor (p. ej. STRIPE_ERROR): se puede volver a intentar. */
+  /**
+   * Error definitivo del servidor (p. ej. STRIPE_ERROR o LIMITE): no quedó ninguna reserva
+   * por pagar y se puede volver a intentar.
+   */
   | 'error'
   /** La reserva se creó pero no se pudo guardar el token: el pago no se abrió. */
   | 'sinGuardar'

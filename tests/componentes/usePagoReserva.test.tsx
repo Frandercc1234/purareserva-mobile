@@ -6,7 +6,8 @@ import * as Notifications from 'expo-notifications';
 import * as WebBrowser from 'expo-web-browser';
 import { AppState, Platform } from 'react-native';
 import { usePagoReserva } from '@/hooks/usePagoReserva';
-import { huellaToken } from '@/lib/almacen';
+import { CLAVE_TOKENS, huellaToken } from '@/lib/almacen';
+import { cambiarIdioma } from '@/lib/i18n';
 import { sinToken } from '@/lib/misReservas';
 import {
   CLAVE_NOTIFICACIONES,
@@ -16,6 +17,7 @@ import { __simulado } from '../simulados/expo-notifications';
 import {
   ID_SALIDA,
   reservaMovil,
+  responder,
   servidorSimulado,
   SITIO,
   TOKEN,
@@ -103,6 +105,40 @@ describe('usePagoReserva', () => {
       [huellaToken(TOKEN)]: { confirmacionAvisada: false },
     });
     expect(guardado).not.toContain(TOKEN);
+  });
+
+  it('429 LIMITE es un error definitivo: fase "error", sin token y sin abrir el pago', async () => {
+    await cambiarIdioma('es');
+    mockMemoria.clear();
+    (WebBrowser.openBrowserAsync as jest.Mock).mockClear();
+    const servidor = servidorSimulado();
+    servidor.estado.crear = async () => responder(429, { error: 'LIMITE' });
+    globalThis.fetch = servidor.fetchMock as unknown as typeof fetch;
+    process.env.EXPO_PUBLIC_SITIO_URL = SITIO;
+    const cliente = new QueryClient();
+    const { result } = await renderHook(
+      () =>
+        usePagoReserva({
+          onSalidaNoDisponible: jest.fn(),
+          onCampos: jest.fn(),
+        }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <QueryClientProvider client={cliente}>{children}</QueryClientProvider>
+        ),
+      },
+    );
+    await act(async () => {
+      await result.current.pagar(datos);
+    });
+
+    expect(result.current.fase).toBe('error');
+    expect(result.current.mensajeError).toBe(
+      'Hoy se alcanzó el límite de intentos de reserva. No se creó ninguna reserva. Probá de nuevo mañana.',
+    );
+    expect(mockMemoria.has(CLAVE_TOKENS)).toBe(false);
+    expect(WebBrowser.openBrowserAsync).not.toHaveBeenCalled();
+    expect(servidor.consultarLlamadas()).toBe(0);
   });
 
   describe('no pide el permiso de notificaciones con el navegador de pago abierto', () => {

@@ -410,6 +410,32 @@ describe('ReservaForm', () => {
     expect(servidor.crearLlamadas()).toBe(2);
   });
 
+  it('429 LIMITE muestra su texto como error, sin "incierto", sin token y sin abrir el pago', async () => {
+    servidor.estado.crear = async () => responder(429, { error: 'LIMITE' });
+    await mostrar();
+    await llenar();
+    await pagar();
+    await esperar(120_000);
+
+    const aviso = screen.getByTestId('aviso-pago');
+    expect(aviso).toHaveTextContent(
+      'Hoy se alcanzó el límite de intentos de reserva. No se creó ninguna reserva. Probá de nuevo mañana.',
+    );
+    // Mismo rol y misma variante que los demás errores definitivos.
+    expect(aviso).toHaveProp('accessibilityRole', 'alert');
+    expect(
+      screen.queryByText(/No pudimos confirmar si se creó la reserva/),
+    ).not.toBeOnTheScreen();
+    expect(mockMemoria.has(CLAVE_TOKENS)).toBe(false);
+    expect(abrir).not.toHaveBeenCalled();
+    expect(onSalidaNoDisponible).not.toHaveBeenCalled();
+    // Nunca se reintenta solo; el reintento manual sigue disponible.
+    expect(servidor.crearLlamadas()).toBe(1);
+    expect(screen.getByRole('button', { name: PAGAR })).toBeEnabled();
+    await pagar();
+    expect(servidor.crearLlamadas()).toBe(2);
+  });
+
   it('VALIDACION del servidor muestra los errores en cada campo', async () => {
     servidor.estado.crear = async () =>
       responder(400, {

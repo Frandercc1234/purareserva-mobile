@@ -43,6 +43,7 @@
       "SALIDA_NO_DISPONIBLE": "This departure is no longer available",
       "SALIDA_NO_EXISTE": "This departure doesn't exist",
       "STRIPE_ERROR": "We couldn't start the payment. Please try again in a few minutes.",
+      "LIMITE": "Today's booking attempt limit has been reached. No booking was created. Please try again tomorrow.",
       "VALIDACION": "Please check the form",
       "DESCONOCIDO": "Something went wrong. Please try again.",
       "SIN_CONEXION": "No connection. Check your internet and try again."
