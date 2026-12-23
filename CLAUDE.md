@@ -791,10 +791,10 @@ Las pruebas nunca escriben en la base de producción. Las de pago usan Stripe en
 - Los usuarios de prueba de la demo siguen existiendo en producción.
 
 **Riesgos**
-- `POST /api/movil/reservas` y la Server Action de reservas tienen un límite diario de intentos por IP y otro total (`429 LIMITE`). Lo da el PR `demo-limites` del repo web, pendiente de fusionar: hasta entonces no hay límite. Una reserva pendiente retiene cupo 30 minutos. `consultar` y `cancelar` no tienen límite propio.
+- `POST /api/movil/reservas` y la Server Action de reservas tienen un límite diario de intentos por IP y otro total (`429 LIMITE`). Lo da el PR `demo-limites` del repo web (fusionado, a094ea3, con las migraciones 0007 y 0008 aplicadas en producción). Una reserva pendiente retiene cupo 30 minutos. `consultar` y `cancelar` no tienen límite propio.
 - El asistente comparte la cuota diaria de Groq con la web: 50 mensajes en total por día.
 - Los emuladores en GitHub Actions a veces fallan sin motivo. Si el paso de Maestro falla, el workflow lo corre una segunda vez antes de marcar el job como fallido.
-- Las salidas del seed de producción son de 14 días. Si se vencen, Explorar queda sin salidas hasta que se programen nuevas desde el panel web.
+- Las salidas de la demo las mantiene la tarea diaria del repo web (14 días a futuro). Si esa tarea falla o se desactiva, Explorar queda sin salidas hasta que se programen nuevas desde el panel web.
 
 ## 16. Reglas para el constructor
 
