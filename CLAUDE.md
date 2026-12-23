@@ -249,6 +249,7 @@ Todas son `runtime = 'nodejs'`, aceptan `OPTIONS` para CORS y responden JSON. Lo
 - `400`: `{ error: 'VALIDACION', campos: Record<string, string> }`
 - `404`: `{ error: 'SALIDA_NO_EXISTE' }`
 - `409`: `{ error: 'SIN_CUPO' }` o `{ error: 'SALIDA_NO_DISPONIBLE' }`
+- `429`: `{ error: 'LIMITE' }`. Se superó el límite diario de intentos (por IP o total). No se creó ninguna reserva ni sesión de pago.
 - `502`: `{ error: 'STRIPE_ERROR' }`
 - `500`: `{ error: 'DESCONOCIDO' }`
 
@@ -790,7 +791,7 @@ Las pruebas nunca escriben en la base de producción. Las de pago usan Stripe en
 - Los usuarios de prueba de la demo siguen existiendo en producción.
 
 **Riesgos**
-- Las rutas `/api/movil` no tienen límite de uso propio, igual que la Server Action de reservas hoy. Una reserva pendiente retiene cupo 30 minutos. Si alguien abusa, se agrega un límite por IP como el del asistente.
+- `POST /api/movil/reservas` y la Server Action de reservas tienen un límite diario de intentos por IP y otro total (`429 LIMITE`). Lo da el PR `demo-limites` del repo web, pendiente de fusionar: hasta entonces no hay límite. Una reserva pendiente retiene cupo 30 minutos. `consultar` y `cancelar` no tienen límite propio.
 - El asistente comparte la cuota diaria de Groq con la web: 50 mensajes en total por día.
 - Los emuladores en GitHub Actions a veces fallan sin motivo. Si el paso de Maestro falla, el workflow lo corre una segunda vez antes de marcar el job como fallido.
 - Las salidas del seed de producción son de 14 días. Si se vencen, Explorar queda sin salidas hasta que se programen nuevas desde el panel web.
