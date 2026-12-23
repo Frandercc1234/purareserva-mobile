@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Boton } from '@/components/ui';
+import { useReducirMovimiento } from '@/hooks/useReducirMovimiento';
 import { formatearUSD } from '@/lib/dinero';
 import { formatearDia } from '@/lib/fechas';
 import {
@@ -213,7 +214,12 @@ function Hoja({
             const desplegado = abierto === campo;
             return (
               <View key={campo} className="gap-1">
-                <Text className="font-label text-etiqueta text-carbon">
+                {/* El botón de abajo ya dice "<etiqueta>, <valor>": no se lee dos veces. */}
+                <Text
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  className="font-label text-etiqueta text-carbon"
+                >
                   {etiqueta}
                 </Text>
                 <Pressable
@@ -293,11 +299,13 @@ function Hoja({
 
 /** Hoja inferior de filtros. Se monta al abrirse, así que parte siempre de los filtros aplicados. */
 export function Filtros({ visible, onCerrar, ...resto }: Props) {
+  // Con "Reducir movimiento" la hoja aparece sin deslizarse.
+  const reducirMovimiento = useReducirMovimiento();
   return (
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType={reducirMovimiento ? 'none' : 'slide'}
       onRequestClose={onCerrar}
       statusBarTranslucent
     >

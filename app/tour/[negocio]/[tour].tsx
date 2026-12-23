@@ -142,6 +142,8 @@ function ContenidoTour() {
         <Image
           source={{ uri: urlImagen(tour.imagen_url) }}
           accessible={false}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
           resizeMode="cover"
           className="aspect-[4/3] w-full bg-borde"
         />

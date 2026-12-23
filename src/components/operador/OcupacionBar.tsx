@@ -5,6 +5,8 @@ type Props = {
   ocupados: number;
   cupo: number;
   idioma: Idioma;
+  /** Dentro de una fila que ya dice la ocupación: la barra queda solo como dibujo. */
+  soloVisual?: boolean;
 };
 
 /**
@@ -12,12 +14,20 @@ type Props = {
  * como barra de progreso con sus valores y el mismo texto "N de M ocupados" de la fila:
  * el estado no depende solo del color ni del ancho.
  */
-export function OcupacionBar({ ocupados, cupo, idioma }: Props) {
+export function OcupacionBar({
+  ocupados,
+  cupo,
+  idioma,
+  soloVisual = false,
+}: Props) {
   const porcentaje =
     cupo > 0 ? Math.min(100, Math.max(0, (ocupados / cupo) * 100)) : 0;
   return (
     <View
-      accessible
+      accessible={!soloVisual}
+      accessibilityElementsHidden={soloVisual || undefined}
+      importantForAccessibility={soloVisual ? 'no-hide-descendants' : undefined}
+      aria-hidden={soloVisual || undefined}
       accessibilityRole="progressbar"
       accessibilityLabel={t('Operador.ocupacion', {}, idioma)}
       accessibilityValue={{

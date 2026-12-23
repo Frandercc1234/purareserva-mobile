@@ -49,6 +49,8 @@ export function TarjetaTourChat({ tour, onPress, testID }: Props) {
         <Image
           source={{ uri: urlImagen(tour.imagen_url) }}
           accessible={false}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
           resizeMode="cover"
           className={`aspect-[4/3] rounded-control bg-borde ${
             apilada ? 'w-full' : 'w-[104px] self-start'

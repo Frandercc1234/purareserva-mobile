@@ -454,6 +454,95 @@ describe('ReservaForm', () => {
     expect(screen.queryByText('Invalid string')).not.toBeOnTheScreen();
   });
 
+  describe('foco y anuncios de accesibilidad', () => {
+    const todosLosAnuncios = () => [
+      ...anunciar.mock.calls,
+      ...anunciarEnCola.mock.calls,
+    ];
+
+    it('todos los campos vacíos: un solo anuncio con la lista, foco al primero (nombre) y ningún Campo anuncia por su cuenta', async () => {
+      const foco = TextInput.prototype.focus as jest.Mock;
+      foco.mockClear();
+      await mostrar();
+      await pagar();
+
+      expect(foco).toHaveBeenCalledTimes(1);
+      expect(
+        (foco.mock.contexts[0] as { props: { testID?: string } }).props.testID,
+      ).toBe('campo-nombre');
+      expect(todosLosAnuncios()).toHaveLength(1);
+      expect(todosLosAnuncios()[0][0]).toBe('Revisá: nombre, correo, teléfono');
+      // Cada error se muestra y se lee como texto propio, una sola vez (sin pista duplicada).
+      for (const campo of ['campo-nombre', 'campo-email', 'campo-telefono']) {
+        expect(screen.getByTestId(campo)).not.toHaveProp('accessibilityHint');
+      }
+      expect(screen.getAllByRole('alert')).toHaveLength(3);
+    });
+
+    it('un error solo de personas lleva el foco del lector al valor de personas, sin foco de teclado', async () => {
+      const foco = TextInput.prototype.focus as jest.Mock;
+      foco.mockClear();
+      const enfocar = jest
+        .spyOn(AccessibilityInfo, 'setAccessibilityFocus')
+        .mockImplementation(() => {});
+      // En Jest no hay vista nativa: findNodeHandle devuelve un número para el nodo pedido.
+      const nodo = jest
+        .spyOn(require('react-native'), 'findNodeHandle')
+        .mockImplementation(() => 4321);
+      servidor.estado.crear = async () =>
+        responder(400, {
+          error: 'VALIDACION',
+          campos: { personas: 'Too big' },
+        });
+      await mostrar();
+      await llenar();
+      await pagar();
+
+      expect(enfocar).toHaveBeenCalledTimes(1);
+      expect(enfocar).toHaveBeenCalledWith(4321);
+      // El nodo que se enfoca es el valor de personas, no cualquier otro.
+      expect(nodo).toHaveBeenCalledTimes(1);
+      expect(
+        (nodo.mock.calls[0][0] as { props: { testID?: string } }).props.testID,
+      ).toBe('personas-valor');
+      expect(foco).not.toHaveBeenCalled();
+      expect(todosLosAnuncios()).toHaveLength(1);
+      expect(todosLosAnuncios()[0][0]).toBe('Revisá: personas');
+      enfocar.mockRestore();
+      nodo.mockRestore();
+    });
+
+    it('un error definitivo (STRIPE_ERROR) se anuncia una sola vez, aunque el formulario se vuelva a dibujar', async () => {
+      servidor.estado.crear = async () =>
+        responder(502, { error: 'STRIPE_ERROR' });
+      await mostrar();
+      await llenar();
+      await pagar();
+
+      const texto =
+        'No pudimos iniciar el pago. Intentá de nuevo en unos minutos.';
+      expect(todosLosAnuncios().map((a) => a[0])).toEqual([texto]);
+
+      // Escribir en un campo vuelve a dibujar el formulario: no repite el anuncio.
+      await fireEvent.changeText(
+        screen.getByLabelText('Nombre completo'),
+        'Laura J.',
+      );
+      expect(todosLosAnuncios().map((a) => a[0])).toEqual([texto]);
+    });
+
+    it('429 LIMITE se anuncia con su texto, una sola vez', async () => {
+      servidor.estado.crear = async () => responder(429, { error: 'LIMITE' });
+      await mostrar();
+      await llenar();
+      await pagar();
+
+      expect(todosLosAnuncios().map((a) => a[0])).toEqual([
+        'Hoy se alcanzó el límite de intentos de reserva. No se creó ninguna reserva. Probá de nuevo mañana.',
+      ]);
+    });
+  });
+
   it('sin conexión el botón queda deshabilitado con el motivo', async () => {
     mockConectado = false;
     await mostrar();

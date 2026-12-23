@@ -11,6 +11,7 @@ import { onlineManager } from '@tanstack/react-query';
 import { cambiarIdioma } from '@/lib/i18n';
 import Operador from '../../app/(tabs)/operador';
 
+import { expectAccesible } from '../ayudas/accesibilidad';
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
@@ -157,7 +158,12 @@ describe('Operador', () => {
       within(dias[1]).getByText('Miércoles, 23 de diciembre'),
     ).toBeOnTheScreen();
     expect(within(dias[1]).getByText('12 de 12 ocupados')).toBeOnTheScreen();
-    expect(within(dias[0]).getAllByRole('progressbar')).toHaveLength(2);
+    // Una barra por salida; van fuera del lector (la fila ya dice la ocupación).
+    expect(
+      within(dias[0]).getAllByTestId('ocupacion-bar', {
+        includeHiddenElements: true,
+      }),
+    ).toHaveLength(2);
   });
 
   it('es solo lectura: los únicos botones son "Ver reservas" y "Cerrar sesión"', async () => {
@@ -292,5 +298,20 @@ describe('Operador', () => {
     mockAgenda = consulta([]);
     await render(<Operador />);
     expect(screen.queryByTestId('aviso-no-actualizo')).not.toBeOnTheScreen();
+  });
+
+  it('accesibilidad sin sesión: el login con nombre accesible', async () => {
+    mockSesion = { ...conSesion, estado: 'sin-sesion', usuario: null };
+    await render(<Operador />);
+
+    expectAccesible(screen);
+  });
+
+  it('accesibilidad con sesión: agenda, botones y barras de ocupación', async () => {
+    mockSesion = conSesion;
+    await render(<Operador />);
+    await screen.findByTestId('panel-operador');
+
+    expectAccesible(screen);
   });
 });

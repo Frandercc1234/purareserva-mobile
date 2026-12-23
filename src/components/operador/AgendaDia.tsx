@@ -31,6 +31,14 @@ export function AgendaDia({ titulo, salidas, idioma }: Props) {
       {salidas.map((s, i) => (
         <View
           key={s.id}
+          // Una sola unidad: "<hora>, <tour>, N de M ocupados". Sin esto el lector diría
+          // dos veces la ocupación (en el texto y en la barra).
+          accessible
+          accessibilityLabel={[
+            formatearHora(s.inicia_en, idioma),
+            s.tour_nombre,
+            t('Operador.ocupados', { n: s.ocupados, cupo: s.cupo }, idioma),
+          ].join(', ')}
           testID={`salida-agenda-${s.id}`}
           className={`py-2 ${i > 0 ? 'border-t border-borde' : ''}`}
         >
@@ -43,7 +51,12 @@ export function AgendaDia({ titulo, salidas, idioma }: Props) {
           <Text className="font-label text-etiqueta text-texto-suave">
             {t('Operador.ocupados', { n: s.ocupados, cupo: s.cupo }, idioma)}
           </Text>
-          <OcupacionBar ocupados={s.ocupados} cupo={s.cupo} idioma={idioma} />
+          <OcupacionBar
+            ocupados={s.ocupados}
+            cupo={s.cupo}
+            idioma={idioma}
+            soloVisual
+          />
         </View>
       ))}
     </View>

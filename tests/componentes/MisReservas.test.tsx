@@ -46,6 +46,7 @@ import { reservaMovil, responder, SITIO, TOKEN } from './pago';
 const TOKEN_PENDIENTE = 'otroTokenInventadoParaPruebas_'.padEnd(43, 'Y');
 const TOKEN_SIN_GUARDAR = 'tokenQueNoEstaGuardadoEnElTel'.padEnd(43, 'X');
 
+import { expectAccesible } from '../ayudas/accesibilidad';
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
@@ -489,6 +490,14 @@ describe('Mis reservas', () => {
         expect(valor ?? '').not.toContain(tk);
     }
   });
+
+  it('accesibilidad: las tarjetas de reserva tienen nombre accesible', async () => {
+    guardarTokens([TOKEN, TOKEN_PENDIENTE]);
+    await mostrar(<MisReservas />);
+    await screen.findAllByRole('button', { name: /Canopy|Catamarán/ });
+
+    expectAccesible(screen);
+  });
 });
 
 describe('Detalle de reserva', () => {
@@ -596,6 +605,16 @@ describe('Detalle de reserva', () => {
       ),
     ).toBeOnTheScreen();
     expect(fetchMock).not.toHaveBeenCalled();
+    await asentar();
+  });
+
+  it('accesibilidad: el detalle (estado, WhatsApp y cancelar) con nombre accesible', async () => {
+    guardarTokens([TOKEN]);
+    mockParams = { token: TOKEN };
+    await mostrar(<PantallaReserva />);
+    await screen.findByLabelText('Confirmada');
+
+    expectAccesible(screen);
     await asentar();
   });
 });

@@ -13,6 +13,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { BannerSinConexion } from '@/components/ui';
+import { useReducirMovimiento } from '@/hooks/useReducirMovimiento';
 import { cargarIdioma } from '@/lib/i18n';
 import { configurarNotificaciones } from '@/lib/notificaciones';
 import {
@@ -36,6 +37,7 @@ export default function RootLayout() {
   });
 
   const [idiomaListo, setIdiomaListo] = useState(false);
+  const reducirMovimiento = useReducirMovimiento();
 
   useEffect(() => {
     cargarIdioma()
@@ -68,7 +70,13 @@ export default function RootLayout() {
       <StatusBar style="dark" />
       <View className="flex-1 bg-hueso">
         <BannerSinConexion />
-        <Stack screenOptions={{ contentStyle: { backgroundColor: '#F2EADB' } }}>
+        <Stack
+          screenOptions={{
+            contentStyle: { backgroundColor: '#F2EADB' },
+            // Con "Reducir movimiento" las pantallas cambian sin transición.
+            animation: reducirMovimiento ? 'none' : 'default',
+          }}
+        >
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen
             name="negocio/[negocio]"

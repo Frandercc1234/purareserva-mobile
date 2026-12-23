@@ -66,6 +66,8 @@ export default function PantallaNegocio() {
         <Image
           source={{ uri: portada }}
           accessible={false}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
           resizeMode="cover"
           className="aspect-[4/3] w-full bg-borde"
         />

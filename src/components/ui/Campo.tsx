@@ -1,4 +1,4 @@
-import { type ComponentRef, type Ref, useEffect } from 'react';
+import { type ComponentRef, type Ref, useEffect, useState } from 'react';
 import {
   AccessibilityInfo,
   Text,
@@ -21,6 +21,12 @@ type Props = Omit<TextInputProps, 'style' | 'className'> & {
   ref?: Ref<ComponentRef<typeof TextInput>>;
 };
 
+// Ocultar un texto al lector sin sacarlo de la pantalla (iOS y Android).
+const SOLO_VISUAL = {
+  accessibilityElementsHidden: true,
+  importantForAccessibility: 'no-hide-descendants',
+} as const;
+
 export function Campo({
   etiqueta,
   error,
@@ -28,39 +34,66 @@ export function Campo({
   deshabilitado = false,
   anunciarError = true,
   ref,
+  onFocus,
+  onBlur,
   ...resto
 }: Props) {
+  const [enfocado, setEnfocado] = useState(false);
+  const conFoco = enfocado && !deshabilitado;
+
   // Los errores de formulario se anuncian al lector de pantalla.
   useEffect(() => {
     if (error && anunciarError)
       AccessibilityInfo.announceForAccessibility(`${etiqueta}: ${error}`);
   }, [error, etiqueta, anunciarError]);
 
+  // Color del borde (tokens existentes): error, foco y reposo.
   const borde = error
     ? 'border-error'
     : deshabilitado
       ? 'border-borde'
-      : 'border-borde-control focus:border-carbon';
+      : conFoco
+        ? 'border-carbon'
+        : 'border-borde-control';
 
   return (
     <View className="gap-1">
-      <Text className="font-label text-etiqueta text-carbon">{etiqueta}</Text>
+      {/* El campo ya se nombra con su etiqueta: el texto visible no se lee dos veces. */}
+      <Text {...SOLO_VISUAL} className="font-label text-etiqueta text-carbon">
+        {etiqueta}
+      </Text>
       <TextInput
         {...resto}
         ref={ref}
+        onFocus={(e) => {
+          setEnfocado(true);
+          onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setEnfocado(false);
+          onBlur?.(e);
+        }}
         accessibilityLabel={etiqueta}
-        accessibilityHint={error ?? ayuda}
         accessibilityState={{ disabled: deshabilitado }}
         aria-invalid={error ? true : undefined}
         editable={!deshabilitado}
         placeholderTextColor="#564A3F"
-        className={`min-h-[44px] rounded-control border px-3 py-2 font-body text-cuerpo ${borde} ${
+        // Anillo de foco de 2 px: el borde pasa de 1 a 2 px y el relleno baja 1 px para que
+        // el texto no se mueva. El ancho va en `style` (no en className) para no cambiar
+        // clases de NativeWind con el campo enfocado.
+        style={
+          conFoco
+            ? { borderWidth: 2, paddingHorizontal: 11, paddingVertical: 7 }
+            : { borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8 }
+        }
+        className={`min-h-[44px] rounded-control font-body text-cuerpo ${borde} ${
           deshabilitado
             ? 'bg-hueso text-texto-suave'
             : 'bg-superficie text-carbon'
         }`}
       />
       {error ? (
+        // El error y la ayuda se leen como texto, justo después del campo: una sola vez.
         <Text
           accessibilityRole="alert"
           className="font-label text-etiqueta text-error"

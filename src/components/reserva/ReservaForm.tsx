@@ -1,4 +1,4 @@
-import { type ComponentRef, useRef, useState } from 'react';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   findNodeHandle,
@@ -20,6 +20,7 @@ import {
   usePagoReserva,
 } from '@/hooks/usePagoReserva';
 import type { SalidaReserva } from '@/hooks/useSalida';
+import { useReducirMovimiento } from '@/hooks/useReducirMovimiento';
 import { formatearUSD } from '@/lib/dinero';
 import { type Idioma, t } from '@/lib/i18n';
 import { camposDeZod, reservaSchema } from '@/lib/validaciones';
@@ -63,7 +64,13 @@ const AVISOS: Partial<
   pagoInvalido: { clave: 'Reserva.pagoInvalido', variante: 'error' },
 };
 
-/** Un solo anuncio para todos los errores (en iOS, en cola para no cortar el foco). */
+/**
+ * Un solo mecanismo para todo lo que se anuncia en este formulario: `announceForAccessibility`
+ * (en iOS, en cola para no cortar el foco). Los errores de campo se anuncian juntos en un solo
+ * mensaje (los `Campo` van con `anunciarError={false}`) y los avisos de la barra de pago
+ * (error definitivo, límite, etc.) se anuncian una vez cuando aparecen. El rol `alert` solo
+ * no alcanza: en iOS no anuncia nada.
+ */
 function anunciar(mensaje: string) {
   if (Platform.OS === 'ios') {
     AccessibilityInfo.announceForAccessibilityWithOptions(mensaje, {
@@ -83,6 +90,7 @@ export function ReservaForm({
   onVerReservas,
 }: Props) {
   const conectado = useConexion();
+  const reducirMovimiento = useReducirMovimiento();
 
   const [nombre, setNombre] = useState('');
   const [email, setEmail] = useState('');
@@ -101,14 +109,17 @@ export function ReservaForm({
   const nombreRef = useRef<ComponentRef<typeof TextInput>>(null);
   const emailRef = useRef<ComponentRef<typeof TextInput>>(null);
   const telefonoRef = useRef<ComponentRef<typeof TextInput>>(null);
-  const grupoPersonas = useRef<ComponentRef<typeof View>>(null);
+  const valorPersonas = useRef<ComponentRef<typeof Text>>(null);
   const posicionForm = useRef(0);
   const posiciones = useRef<Partial<Record<CampoForm, number>>>({});
 
   /** Lleva el scroll para que el campo quede arriba, visible sobre el teclado. */
   const irA = (campo: CampoForm) => {
     const y = posicionForm.current + (posiciones.current[campo] ?? 0);
-    scroll.current?.scrollTo({ y: Math.max(0, y - 16), animated: true });
+    scroll.current?.scrollTo({
+      y: Math.max(0, y - 16),
+      animated: !reducirMovimiento,
+    });
   };
 
   /**
@@ -125,7 +136,8 @@ export function ReservaForm({
     if (!primero) return false;
     irA(primero);
     if (primero === 'personas') {
-      const nodo = findNodeHandle(grupoPersonas.current);
+      // El foco del lector va al valor ("2 personas"): es el elemento accesible del grupo.
+      const nodo = findNodeHandle(valorPersonas.current);
       if (nodo) AccessibilityInfo.setAccessibilityFocus(nodo);
     } else {
       const entradas = {
@@ -185,6 +197,26 @@ export function ReservaForm({
       if (errores[campo]) setErrores((e) => ({ ...e, [campo]: undefined }));
     };
 
+  // Aviso según la fase, arriba del botón (siempre visible).
+  const avisoFase = AVISOS[fase];
+  const aviso = avisoFase
+    ? {
+        texto:
+          fase === 'error' && mensajeError
+            ? mensajeError
+            : t(avisoFase.clave, {}, idioma),
+        variante: avisoFase.variante,
+      }
+    : null;
+
+  // Los avisos de error o de atención se anuncian una sola vez cuando aparecen (el rol
+  // `alert` no hace nada en iOS). El informativo ("pago abierto") no se anuncia.
+  const textoAnunciado =
+    aviso && aviso.variante !== 'info' ? aviso.texto : null;
+  useEffect(() => {
+    if (textoAnunciado) anunciar(textoAnunciado);
+  }, [textoAnunciado]);
+
   if (fase === 'confirmada') {
     return (
       <ScrollView
@@ -215,18 +247,6 @@ export function ReservaForm({
       </ScrollView>
     );
   }
-
-  // Aviso según la fase, arriba del botón (siempre visible).
-  const avisoFase = AVISOS[fase];
-  const aviso = avisoFase
-    ? {
-        texto:
-          fase === 'error' && mensajeError
-            ? mensajeError
-            : t(avisoFase.clave, {}, idioma),
-        variante: avisoFase.variante,
-      }
-    : null;
 
   // Botón principal (el único brasa de la pantalla) según la fase.
   // Con 'pagoInvalido' no hay botón principal: la reserva quedó en Mis reservas.
@@ -397,11 +417,7 @@ export function ReservaForm({
             <Text className="font-label text-etiqueta text-carbon">
               {t('Reserva.personas', {}, idioma)}
             </Text>
-            <View
-              ref={grupoPersonas}
-              accessibilityLabel={t('Reserva.personas', {}, idioma)}
-              className="flex-row items-center gap-sm"
-            >
+            <View className="flex-row items-center gap-sm">
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('Reserva.quitarUna', {}, idioma)}
@@ -414,6 +430,7 @@ export function ReservaForm({
                 <Text className="font-label text-[20px] text-carbon">−</Text>
               </Pressable>
               <Text
+                ref={valorPersonas}
                 accessibilityLiveRegion="polite"
                 accessibilityLabel={t(
                   'Reserva.cantPersonas',

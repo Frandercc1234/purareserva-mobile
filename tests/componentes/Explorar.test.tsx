@@ -3,6 +3,7 @@ import { cambiarIdioma } from '@/lib/i18n';
 import Explorar from '../../app/(tabs)/index';
 import { canopy, catamaran } from './fixtures';
 
+import { expectAccesible } from '../ayudas/accesibilidad';
 jest.mock(
   'react-native-safe-area-context',
   () => require('react-native-safe-area-context/jest/mock').default,
@@ -151,5 +152,18 @@ describe('Explorar', () => {
       pathname: '/tour/[negocio]/[tour]',
       params: { negocio: 'aventuras-rincon', tour: 'canopy-rincon' },
     });
+  });
+
+  it('accesibilidad: la lista y la hoja de filtros no tienen controles sin nombre ni imágenes sin ocultar', async () => {
+    const user = userEvent.setup();
+    await render(<Explorar />);
+    expectAccesible(screen);
+
+    // También con la hoja de filtros abierta (Modal) y un campo desplegado.
+    await user.press(screen.getByRole('button', { name: 'Filtros' }));
+    await user.press(
+      screen.getByRole('button', { name: 'Precio máximo, Cualquiera' }),
+    );
+    expectAccesible(screen);
   });
 });

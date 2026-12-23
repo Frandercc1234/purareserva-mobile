@@ -21,6 +21,7 @@ import {
   TOKEN,
 } from './pago';
 
+import { expectAccesible } from '../ayudas/accesibilidad';
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
@@ -227,5 +228,11 @@ describe('Pantalla de reservar', () => {
 
     expect(screen.getByLabelText('Nombre completo')).toBeOnTheScreen();
     expect(screen.queryByTestId('salida-no-disponible')).not.toBeOnTheScreen();
+  });
+
+  it('accesibilidad: formulario, selector de personas e idioma y barra de pago', async () => {
+    await mostrar(salidaCanopy);
+
+    expectAccesible(screen);
   });
 });

@@ -1,5 +1,6 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
 import { cambiarIdioma } from '@/lib/i18n';
+import { expectAccesible } from '../ayudas/accesibilidad';
 import PantallaNegocio from '../../app/negocio/[negocio]';
 
 jest.mock('react-native-safe-area-context', () => ({
@@ -91,5 +92,11 @@ describe('Pantalla del negocio', () => {
     expect(screen.getByText('Sin conexión')).toBeOnTheScreen();
     await user.press(screen.getByRole('button', { name: 'Reintentar' }));
     expect(mockRefetch).toHaveBeenCalled();
+  });
+
+  it('accesibilidad: botones con etiqueta e imágenes ocultas al lector', async () => {
+    await render(<PantallaNegocio />);
+
+    expectAccesible(screen);
   });
 });

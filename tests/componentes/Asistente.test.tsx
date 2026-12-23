@@ -12,6 +12,7 @@ import Asistente from '../../app/(tabs)/asistente';
 
 // Nada de red real: `expo/fetch` es un simulado que devuelve lo que arma cada prueba. El
 // transporte (`DefaultChatTransport`) y el parseo del stream son los de verdad.
+import { expectAccesible } from '../ayudas/accesibilidad';
 jest.mock(
   'react-native-safe-area-context',
   () => require('react-native-safe-area-context/jest/mock').default,
@@ -1113,5 +1114,21 @@ describe('Pestaña Asistente', () => {
     );
     // La foto no se lee aparte: la tarjeta es una sola unidad.
     expect(screen.queryByRole('image')).toBeNull();
+  });
+
+  it('accesibilidad: chat vacío, tarjeta de tour y entrada con nombre accesible', async () => {
+    mockFetch.mockResolvedValue(
+      respuesta(
+        herramienta('buscar_tours', { personas: 2 }, { tours: [TOUR] }),
+        texto('a', 'Encontré este tour.'),
+      ),
+    );
+    const user = userEvent.setup();
+    await render(<Asistente />);
+    expectAccesible(screen);
+
+    await escribirYEnviar(user, 'canopy');
+    await screen.findByRole('link', { name: /Canopy en el Rincón/ });
+    expectAccesible(screen);
   });
 });

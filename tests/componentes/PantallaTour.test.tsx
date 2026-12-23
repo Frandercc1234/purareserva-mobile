@@ -2,6 +2,7 @@ import { render, screen, userEvent } from '@testing-library/react-native';
 import { cambiarIdioma } from '@/lib/i18n';
 import PantallaTour from '../../app/tour/[negocio]/[tour]';
 
+import { expectAccesible } from '../ayudas/accesibilidad';
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
@@ -292,5 +293,16 @@ describe('Pantalla del tour', () => {
 
       expect(screen.getByTestId('personas-valor')).toHaveTextContent('2');
     });
+  });
+
+  it('accesibilidad: botones, salidas e imagen del tour con nombre o fuera del lector', async () => {
+    const user = userEvent.setup();
+    await render(<PantallaTour />);
+    expectAccesible(screen);
+
+    await user.press(
+      screen.getByRole('radio', { name: '10:30, 10 cupos libres' }),
+    );
+    expectAccesible(screen);
   });
 });

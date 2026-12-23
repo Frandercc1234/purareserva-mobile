@@ -10,6 +10,7 @@ import { onlineManager } from '@tanstack/react-query';
 import { cambiarIdioma } from '@/lib/i18n';
 import ReservasOperador from '../../app/operador/reservas';
 
+import { expectAccesible } from '../ayudas/accesibilidad';
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
@@ -304,5 +305,11 @@ describe('Reservas del operador', () => {
     await render(<ReservasOperador />);
     expect(screen.getByRole('radio', { name: 'Confirmed' })).toBeOnTheScreen();
     expect(screen.getByText('2 people · Deposit $39')).toBeOnTheScreen();
+  });
+
+  it('accesibilidad: filtros por estado y filas con nombre accesible', async () => {
+    await render(<ReservasOperador />);
+
+    expectAccesible(screen);
   });
 });

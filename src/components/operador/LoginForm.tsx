@@ -189,7 +189,7 @@ export function LoginForm({
             )}
             onPress={() => setVerPassword((v) => !v)}
             testID="login-ver-password"
-            className="min-h-[44px] justify-center self-start active:opacity-80"
+            className="min-h-[44px] min-w-[44px] justify-center self-start active:opacity-80"
           >
             <Text className="font-label text-etiqueta text-carbon underline">
               {t(
