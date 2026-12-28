@@ -94,6 +94,7 @@ export default function RootLayout() {
             name="reserva/[token]"
             options={{ headerShown: false }}
           />
+          <Stack.Screen name="ajustes" options={{ headerShown: false }} />
         </Stack>
       </View>
     </PersistQueryClientProvider>

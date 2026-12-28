@@ -179,7 +179,8 @@
     "error": "No pudimos cargar el tour."
   },
   "Ajustes": {
-    "acceso": "Ajustes"
+    "acceso": "Ajustes",
+    "version": "Versión {version}"
   },
   "Negocio": {
     "tours": "Tours",

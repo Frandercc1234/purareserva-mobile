@@ -179,7 +179,8 @@
     "error": "We could not load the tour."
   },
   "Ajustes": {
-    "acceso": "Settings"
+    "acceso": "Settings",
+    "version": "Version {version}"
   },
   "Negocio": {
     "tours": "Tours",
