@@ -531,6 +531,35 @@ describe('ReservaForm', () => {
       expect(todosLosAnuncios().map((a) => a[0])).toEqual([texto]);
     });
 
+    it('al pasar a confirmada se anuncia el título una sola vez y no se repite al volver a dibujar', async () => {
+      await mostrar();
+      await llenar();
+      await pagar();
+      const confirmaciones = () =>
+        todosLosAnuncios().filter((a) => a[0] === 'Reserva confirmada');
+      expect(confirmaciones()).toHaveLength(0);
+
+      servidor.estado.estadoReserva = 'confirmada';
+      await esperar(3_000);
+      expect(screen.getByTestId('reserva-confirmada')).toBeOnTheScreen();
+      expect(confirmaciones()).toHaveLength(1);
+
+      // Volver a dibujar (tiempo y nuevo render) no lo repite.
+      await esperar(30_000);
+      await screen.rerender(
+        <QueryClientProvider client={cliente}>
+          <ReservaForm
+            salida={salidaCanopy}
+            personasIniciales={2}
+            idioma="es"
+            onSalidaNoDisponible={onSalidaNoDisponible}
+            onVerReservas={onVerReservas}
+          />
+        </QueryClientProvider>,
+      );
+      expect(confirmaciones()).toHaveLength(1);
+    });
+
     it('429 LIMITE se anuncia con su texto, una sola vez', async () => {
       servidor.estado.crear = async () => responder(429, { error: 'LIMITE' });
       await mostrar();

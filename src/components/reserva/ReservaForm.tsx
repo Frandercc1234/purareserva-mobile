@@ -211,8 +211,14 @@ export function ReservaForm({
 
   // Los avisos de error o de atención se anuncian una sola vez cuando aparecen (el rol
   // `alert` no hace nada en iOS). El informativo ("pago abierto") no se anuncia.
+  // Al pasar a "confirmada" (al volver de Stripe) también se anuncia, con el título que ya
+  // existe; sin esto VoiceOver no dice nada cuando cambia la pantalla.
   const textoAnunciado =
-    aviso && aviso.variante !== 'info' ? aviso.texto : null;
+    fase === 'confirmada'
+      ? t('Reserva.confirmadaTitulo', {}, idioma)
+      : aviso && aviso.variante !== 'info'
+        ? aviso.texto
+        : null;
   useEffect(() => {
     if (textoAnunciado) anunciar(textoAnunciado);
   }, [textoAnunciado]);
