@@ -1,0 +1,20 @@
+# Deep link: abre el tour y respeta ?personas=2.
+appId: com.frandercc.purareserva
+---
+- launchApp:
+    clearState: true
+- runFlow: subflows/idioma-es.yaml
+- openLink: "purareserva://tour/aventuras-rincon/canopy-rincon?personas=2"
+- extendedWaitUntil:
+    visible:
+      id: boton-reservar
+    timeout: 30000
+- assertVisible: "Canopy en el Rincón"
+# El selector de personas está debajo de todas las salidas.
+- scrollUntilVisible:
+    element:
+      id: personas-valor
+    timeout: 60000
+- assertVisible:
+    id: personas-valor
+    text: "2 personas"

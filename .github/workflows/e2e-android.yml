@@ -1,0 +1,231 @@
+name: E2E Android
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-android-${{ github.event_name }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Anotar la hora de inicio
+        run: echo "INICIO=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Variables públicas del APK
+        run: bash .github/scripts/cargar-env.sh .github/scripts/app-e2e.env
+      - name: Calcular la clave de la caché
+        id: clave
+        run: bash .github/scripts/clave-apk.sh
+
+      # Sin restore-keys: o coincide todo (nativo, JS y variables) o se compila.
+      - name: Caché del APK
+        id: cache-apk
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apk
+          key: ${{ steps.clave.outputs.clave }}
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.cache-apk.outputs.cache-hit != 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Caché de Gradle
+        if: steps.cache-apk.outputs.cache-hit != 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ steps.clave.outputs.huella }}
+          restore-keys: gradle-${{ runner.os }}-
+      - name: Compilar el APK
+        if: steps.cache-apk.outputs.cache-hit != 'true'
+        run: bash .github/scripts/compilar-apk.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk-e2e
+          path: apk/app-e2e.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Resumen
+        if: always()
+        env:
+          DE_CACHE: ${{ steps.cache-apk.outputs.cache-hit }}
+          CLAVE: ${{ steps.clave.outputs.clave }}
+        run: |
+          if [ "$DE_CACHE" = true ]; then origen='salió de la caché'; else origen='se compiló'; fi
+          segundos=$(( $(date +%s) - INICIO ))
+          {
+            echo "### Job apk"
+            echo "- APK: $origen"
+            echo "- Clave: \`$CLAVE\`"
+            echo "- Duración: $(( segundos / 60 )) min $(( segundos % 60 )) s"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  e2e:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Nada de esto es secreto. STRIPE_SECRET_KEY, el único secreto, va solo en los dos pasos
+    # que lo usan.
+    env:
+      NEXT_PUBLIC_SITE_URL: http://10.0.2.2:3000
+      ASISTENTE_MOCK: '1'
+      ASISTENTE_SALT: ci-salt-fijo-solo-para-pruebas
+      STRIPE_WEBHOOK_SECRET: whsec_ci_secreto_solo_para_pruebas
+      RESEND_API_KEY: re_ci_relleno_no_es_una_clave
+      EMAIL_FROM: PuraReserva <onboarding@resend.dev>
+      MAESTRO_CLI_NO_ANALYTICS: '1'
+      MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
+    steps:
+      - name: Comprobar STRIPE_SECRET_KEY
+        env:
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+        run: |
+          echo "INICIO=$(date +%s)" >> "$GITHUB_ENV"
+          case "$STRIPE_SECRET_KEY" in
+            sk_test_?*) echo "Clave de Stripe en modo de prueba." ;;
+            '')
+              echo "::error::Falta el secreto STRIPE_SECRET_KEY (clave sk_test_ de Stripe en modo prueba)."
+              exit 1
+              ;;
+            *)
+              echo "::error::STRIPE_SECRET_KEY no empieza con sk_test_. Solo se acepta una clave de prueba."
+              exit 1
+              ;;
+          esac
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: movil
+          persist-credentials: false
+      - run: bash movil/.github/scripts/cargar-env.sh movil/.github/scripts/versiones.env
+      - name: Repo web en su commit fijo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Frandercc1234/purareserva
+          ref: ${{ env.WEB_COMMIT }}
+          path: web
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: apk-e2e
+          path: apk
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+      - name: Iniciar Supabase local
+        working-directory: web
+        run: bash ../movil/.github/scripts/iniciar-supabase.sh
+      - name: Comprobar que el APK lleva la anon key de este Supabase
+        working-directory: web
+        run: |
+          source ../movil/.github/scripts/claves-supabase.sh
+          grep -qxF "EXPO_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY" ../movil/.github/scripts/app-e2e.env || {
+            echo "::error::La anon key local cambió: hay que actualizar .github/scripts/app-e2e.env."
+            exit 1
+          }
+
+      - run: npm ci
+        working-directory: web
+      - name: Compilar la web
+        working-directory: web
+        run: |
+          source ../movil/.github/scripts/claves-supabase.sh
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL"
+          export NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
+          export SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          npm run build
+      - name: Arrancar la web
+        working-directory: web
+        env:
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+        run: |
+          source ../movil/.github/scripts/claves-supabase.sh
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL"
+          export NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
+          export SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          bash ../movil/.github/scripts/arrancar-web.sh
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Instalar Maestro
+        run: bash movil/.github/scripts/instalar-maestro.sh
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # google_apis trae Chrome, que abre Stripe Checkout.
+      - name: Flujos de Maestro en el emulador
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          disable-spellchecker: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: bash movil/.github/scripts/e2e-emulador.sh apk/app-e2e.apk movil/.maestro/
+
+      # También si pasó con reintento: hay que poder ver por qué falló la primera vez.
+      - name: Juntar el diagnóstico
+        if: ${{ !success() || env.REINTENTO == '1' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/diagnostico"
+          if [ -d ~/.maestro/tests ]; then cp -R ~/.maestro/tests "$RUNNER_TEMP/diagnostico/maestro"; fi
+          for nombre in web supabase; do
+            if [ -f "$RUNNER_TEMP/$nombre.log" ]; then
+              bash movil/.github/scripts/ocultar-claves.sh \
+                <"$RUNNER_TEMP/$nombre.log" >"$RUNNER_TEMP/diagnostico/$nombre.log"
+            fi
+          done
+      - name: Guardar el diagnóstico
+        if: ${{ !success() || env.REINTENTO == '1' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: diagnostico-e2e-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/diagnostico
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Resumen
+        if: always()
+        run: |
+          segundos=$(( $(date +%s) - INICIO ))
+          {
+            echo "### Job e2e"
+            echo "- Duración: $(( segundos / 60 )) min $(( segundos % 60 )) s"
+          } >> "$GITHUB_STEP_SUMMARY"

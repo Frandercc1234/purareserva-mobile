@@ -1,0 +1,29 @@
+# Modo operador: dueno1 ve solo su negocio y cierra sesión (usuarios del seed de la web).
+appId: com.frandercc.purareserva
+---
+- launchApp:
+    clearState: true
+- runFlow: subflows/idioma-es.yaml
+- tapOn:
+    id: pestana-operador
+- tapOn:
+    id: login-email
+- inputText: "dueno1@test.com"
+- tapOn:
+    id: login-password
+- inputText: "Prueba123!"
+- hideKeyboard
+- tapOn:
+    id: login-entrar
+- extendedWaitUntil:
+    visible:
+      id: operador-negocio
+    timeout: 30000
+- assertVisible: "Aventuras Rincón"
+- assertNotVisible: "Mar y Sol Tamarindo"
+- tapOn:
+    id: boton-cerrar-sesion
+- extendedWaitUntil:
+    visible:
+      id: login-email
+    timeout: 15000

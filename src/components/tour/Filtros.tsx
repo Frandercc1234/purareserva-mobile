@@ -244,6 +244,9 @@ function Hoja({
                 {desplegado ? (
                   <View
                     accessibilityRole="radiogroup"
+                    // Sin esto, en Android la vista se aplana y Maestro no ve a las opciones
+                    // como hijas de `opciones-<campo>`.
+                    collapsable={false}
                     className="mt-1 gap-sm"
                     testID={`opciones-${campo}`}
                   >

@@ -1,0 +1,27 @@
+# Sin conexión: con Explorar ya cargado, la app reiniciada en modo avión muestra la lista
+# guardada y el banner. El modo avión se desactiva siempre al empezar y al terminar
+# (también si el flujo falla), para no dejar el emulador sin red para los demás.
+appId: com.frandercc.purareserva
+onFlowStart:
+  - setAirplaneMode: disabled
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- launchApp:
+    clearState: true
+- runFlow: subflows/idioma-es.yaml
+- extendedWaitUntil:
+    visible:
+      id: tour-canopy-rincon
+    timeout: 30000
+
+- setAirplaneMode: enabled
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: banner-sin-conexion
+    timeout: 30000
+- assertVisible: "Sin conexión.*"
+- assertVisible:
+    id: tour-canopy-rincon

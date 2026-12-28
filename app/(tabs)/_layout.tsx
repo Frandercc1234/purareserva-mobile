@@ -32,8 +32,9 @@ function BotonPestana({
   );
 }
 
-const pestana = (clave: string, idioma: Idioma) => ({
+const pestana = (clave: string, idioma: Idioma, testID: string) => ({
   title: t(clave, {}, idioma),
+  tabBarButtonTestID: testID,
   // La etiqueta tiene tope de 1,2: con más no entra en el ancho de cada pestaña.
   tabBarLabel: ({ focused }: { focused: boolean }) => (
     <Text
@@ -68,13 +69,22 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: HUESO },
       }}
     >
-      <Tabs.Screen name="index" options={pestana('Tabs.explorar', idioma)} />
-      <Tabs.Screen name="reservas" options={pestana('Tabs.reservas', idioma)} />
+      <Tabs.Screen
+        name="index"
+        options={pestana('Tabs.explorar', idioma, 'pestana-explorar')}
+      />
+      <Tabs.Screen
+        name="reservas"
+        options={pestana('Tabs.reservas', idioma, 'pestana-reservas')}
+      />
       <Tabs.Screen
         name="asistente"
-        options={pestana('Tabs.asistente', idioma)}
+        options={pestana('Tabs.asistente', idioma, 'pestana-asistente')}
       />
-      <Tabs.Screen name="operador" options={pestana('Tabs.operador', idioma)} />
+      <Tabs.Screen
+        name="operador"
+        options={pestana('Tabs.operador', idioma, 'pestana-operador')}
+      />
     </Tabs>
   );
 }

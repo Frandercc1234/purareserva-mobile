@@ -13,6 +13,7 @@ export function FilaVolver({ idioma }: { idioma: Idioma }) {
         onPress={() =>
           router.canGoBack() ? router.back() : router.replace('/')
         }
+        testID="boton-volver"
         className="min-h-[44px] min-w-[44px] justify-center pr-md active:opacity-80"
       >
         <Text className="font-label text-cuerpo text-carbon">

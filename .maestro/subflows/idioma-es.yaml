@@ -1,0 +1,20 @@
+# Deja la app en español y vuelve a Explorar. El emulador suele estar en inglés y la app
+# toma el idioma del teléfono, así que cada flujo lo fija igual por Ajustes (testID del
+# selector, no texto). Parte de la app recién abierta (launchApp con clearState).
+appId: com.frandercc.purareserva
+---
+- extendedWaitUntil:
+    visible:
+      id: boton-ajustes
+    timeout: 60000
+- tapOn:
+    id: boton-ajustes
+- tapOn:
+    id: idioma-es
+# "Versión 1.0.0" solo existe en español ("Version" en inglés): el cambio ya se aplicó.
+- assertVisible:
+    id: version-app
+    text: "Versión.*"
+- tapOn:
+    id: boton-volver
+- assertVisible: "Tours en Guanacaste"
