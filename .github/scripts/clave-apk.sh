@@ -27,7 +27,9 @@ publicas="$(env | grep -E '^(APP_VARIANT|EXPO_PUBLIC_[A-Z_]+)=' | LC_ALL=C sort)
   exit 1
 }
 
-contenido="$(printf '%s\n%s\n' "$archivos" "$publicas" | sha256sum | cut -d' ' -f1)"
+: "${JAVA_VERSION:?Falta JAVA_VERSION (se define en el workflow)}"
+
+contenido="$(printf '%s\n%s\njava=%s\n' "$archivos" "$publicas" "$JAVA_VERSION" | sha256sum | cut -d' ' -f1)"
 
 {
   echo "huella=$huella"

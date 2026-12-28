@@ -12,8 +12,34 @@ concurrency:
   group: e2e-android-${{ github.event_name }}-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
 
+env:
+  # Entra en la clave de la caché del APK (clave-apk.sh): cambiar el JDK recompila.
+  JAVA_VERSION: '17'
+
 jobs:
+  # Falla en segundos si el secreto falta o no es de prueba, antes de gastar minutos en compilar.
+  secretos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Comprobar STRIPE_SECRET_KEY
+        env:
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+        run: |
+          case "$STRIPE_SECRET_KEY" in
+            sk_test_?*) echo "Clave de Stripe en modo de prueba." ;;
+            '')
+              echo "::error::Falta el secreto STRIPE_SECRET_KEY (clave sk_test_ de Stripe en modo prueba)."
+              exit 1
+              ;;
+            *)
+              echo "::error::STRIPE_SECRET_KEY no empieza con sk_test_. Solo se acepta una clave de prueba."
+              exit 1
+              ;;
+          esac
+
   apk:
+    needs: secretos
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -45,7 +71,7 @@ jobs:
         if: steps.cache-apk.outputs.cache-hit != 'true'
         with:
           distribution: temurin
-          java-version: 17
+          java-version: ${{ env.JAVA_VERSION }}
       - name: Caché de Gradle
         if: steps.cache-apk.outputs.cache-hit != 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -82,7 +108,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   e2e:
-    needs: apk
+    needs: [secretos, apk]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # Nada de esto es secreto. STRIPE_SECRET_KEY, el único secreto, va solo en los dos pasos
@@ -175,7 +201,7 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: 17
+          java-version: ${{ env.JAVA_VERSION }}
       - name: Instalar Maestro
         run: bash movil/.github/scripts/instalar-maestro.sh
       - name: Habilitar KVM

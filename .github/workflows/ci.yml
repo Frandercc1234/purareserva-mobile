@@ -25,6 +25,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      # expo-env.d.ts y .expo/types están en .gitignore y tsc los necesita (imports de .css y
+      # rutas tipadas): se generan con la CLI de Expo, no se suben al repo.
+      - name: Generar los tipos de Expo
+        run: npx expo customize tsconfig.json
       - run: npm run typecheck
       - run: npm test
       # Jest no usa Metro: esto detecta un paquete que no se empaqueta.
