@@ -15,6 +15,8 @@ Seis pantallas HTML a 375 px de ancho que muestran cómo se va a ver la app ante
 
 ## Cómo regenerar las capturas
 
+> Solo se versionan los PNG de 375 x 812 (`NN-nombre.png`). Los de texto al 200 % (`*-200.png`) y de página completa (`*-completa.png`) están en `.gitignore`: `npm run capturas:maqueta` los vuelve a generar en tu carpeta, pero no entran en git.
+
 ```
 npm run capturas:maqueta
 ```
