@@ -29,6 +29,14 @@ A mobile app (Expo and React Native, iPhone and Android) to browse tours in Guan
 - **Signed release in CI:** the APK is built, signed in a separate job (third-party build code never sees the keystore), tested on an emulator against production, and published with its SHA-256.
 - Local notifications, deep links and an AI assistant that shares the web app's endpoint.
 
+## Backend changes
+
+Made in [purareserva](https://github.com/Frandercc1234/purareserva) in two steps: [PR #10](https://github.com/Frandercc1234/purareserva/pull/10) before the app was built (shared booking logic, three `/api/movil` routes and CORS; **no schema changes**), and [PR #11](https://github.com/Frandercc1234/purareserva/pull/11) afterwards, when the app could already book (a daily booking limit and protected demo credentials, with **two migrations, 0007 and 0008**, plus a daily restore job).
+
+## CI
+
+Three workflows: **CI** (lint, types, tests, RLS tests), **E2E Android** (7 Maestro flows on an emulator) and **Release Android** (`comprobar-keystore` → `compilar` → `firmar` → `probar` → `publicar`). Measured timings are in the [Spanish README](README.md).
+
 ## Run it
 
 ```

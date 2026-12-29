@@ -37,7 +37,7 @@ _Capturas de la app (versión web de Expo a 375 px, con datos de la demo). Hay m
 ## Stack y decisiones
 
 - **Expo SDK 58, Expo Router, TypeScript estricto y NativeWind 4.** Es lo que abre en Expo Go sin cuenta paga, y NativeWind permite usar los tokens de diseño de la web ("Hierro") en móvil.
-- **Supabase directo para leer, `/api/movil` para escribir.** Las lecturas públicas las cubre RLS; crear y cancelar reservas necesita la service role y Stripe, que solo viven en el servidor. No hubo cambios de esquema ni migraciones.
+- **Supabase directo para leer, `/api/movil` para escribir.** Las lecturas públicas las cubre RLS; crear y cancelar reservas necesita la service role y Stripe, que solo viven en el servidor. La app no pidió cambios de esquema (PR #10). El límite de reservas que vino después (PR #11) sí agregó dos migraciones, la 0007 y la 0008.
 - **TanStack Query persistida en AsyncStorage.** Da el modo sin conexión con una sola caché.
 - **Repo aparte, no monorepo.** La web está en producción y casi no hay código compartido; lo que se reutiliza se copia con su origen.
 - **Sin cuentas de turista.** El backend no las tiene y agregarlas obligaba a migrar producción. El turista guarda sus reservas por token en el teléfono; el login es solo para dueños.
@@ -48,10 +48,10 @@ _Capturas de la app (versión web de Expo a 375 px, con datos de la demo). Hay m
 
 ## Cambios que pidió el backend
 
-Se hicieron en [purareserva](https://github.com/Frandercc1234/purareserva) antes de construir la app:
+Se hicieron en [purareserva](https://github.com/Frandercc1234/purareserva), en dos momentos:
 
-- [PR #10](https://github.com/Frandercc1234/purareserva/pull/10): la lógica de reservas pasa a `src/lib/reservas.ts`, tres rutas nuevas `/api/movil/reservas` (crear, consultar y cancelar) y CORS solo para los orígenes de `MOVIL_ORIGENES`.
-- [PR #11](https://github.com/Frandercc1234/purareserva/pull/11): límite diario de reservas, credenciales demo protegidas y una tarea diaria de restauración.
+- [PR #10](https://github.com/Frandercc1234/purareserva/pull/10), **antes de construir la app**: sin cambios de esquema. La lógica de reservas pasa a `src/lib/reservas.ts`, tres rutas nuevas `/api/movil/reservas` (crear, consultar y cancelar) y CORS solo para los orígenes de `MOVIL_ORIGENES`.
+- [PR #11](https://github.com/Frandercc1234/purareserva/pull/11), **después, cuando la app ya reservaba**: límite diario de reservas y credenciales demo protegidas (dos migraciones, la 0007 y la 0008) y una tarea diaria de restauración.
 
 ## Versión web
 
@@ -78,14 +78,16 @@ Escaneá el QR con Expo Go (SDK 58) o usá `npm run web`. Con `npx expo start --
 
 ## CI
 
-Dos workflows: **CI** corre en cada push y pull request; **E2E Android** corre en cada pull request y en los push a `main`.
+Tres workflows: **CI** corre en cada push y pull request; **E2E Android** corre en cada pull request y en los push a `main`; **Release Android** corre con una etiqueta `v*` y a mano.
 
 - **CI** (`ci.yml`): `calidad` (lint, tipos, pruebas y `expo export -p android`) y `rls` (pruebas de RLS contra un Supabase local con las migraciones del repo web).
 - **E2E Android** (`e2e-android.yml`): `secretos` (comprueba `STRIPE_SECRET_KEY` en segundos), `apk` (compila el APK o lo saca de la caché) y `e2e` (Supabase local, la web, un emulador de Android 14 y los 7 flujos de Maestro).
+- **Release Android** (`release.yml`): cinco jobs encadenados. `comprobar-keystore` (falla en segundos si el keystore o sus datos están mal), `compilar` (sin ningún secreto; entrega el APK sin firmar y su SHA-256), `firmar` (job aparte, sin `npm ci` ni Gradle; comprueba el SHA-256, firma y verifica), `probar` (emulador, solo lectura contra producción) y `publicar` (solo con etiqueta y si todo pasó; es el único con permiso de escritura). A mano hace todo menos publicar, para ensayar antes de la etiqueta.
 
 La caché del APK combina la huella nativa con un hash del código (`app/`, `src/`, `assets/`, `package-lock.json` y la configuración). Un cambio en `src/` genera un APK nuevo; si no cambia nada, el APK sale de la caché.
 
-### Tiempos medidos
+<details>
+<summary><b>Tiempos medidos</b></summary>
 
 Corridas en `ubuntu-latest`, en GitHub Actions, el 28-dic-2026 (hora de Costa Rica). Los flujos de Maestro (7 de 7) pasaron en las tres corridas, sin reintentos.
 
@@ -100,6 +102,8 @@ La compilación en frío, sin ninguna caché (ni de APK ni de Gradle), tardó 11
 Los siete flujos de Maestro tardan entre 3 min 53 s y 4 min 21 s en total. El resto del job `e2e` es instalar dependencias, arrancar Supabase, compilar y arrancar la web, iniciar el emulador e instalar Maestro.
 
 Medido en el PR del paso 18 (corrida del 29-dic-2026, sin caché): el job `compilar` del release, con los tres ABI, tardó 20 min 56 s; `firmar`, 17 s. El APK pesa 69 MiB (73.047.545 bytes). `npm test` corre 640 pruebas en 53 suites.
+
+</details>
 
 ## Límites
 
