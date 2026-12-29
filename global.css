@@ -1,3 +1,20 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Foco visible con el teclado. Estas reglas solo tienen efecto en la web (NativeWind compila
+   este archivo también para iOS y Android, pero allí no hay :focus-visible).
+   Dos anillos para que se vea sobre hueso y sobre carbón: hueso por dentro, carbón por fuera.
+   Sin difuminado: bordes duros de 2 px, como el resto del sistema. */
+a:focus-visible,
+button:focus-visible,
+[role='link']:focus-visible,
+[role='button']:focus-visible,
+[role='radio']:focus-visible,
+[role='tab']:focus-visible,
+[role='switch']:focus-visible,
+[tabindex='0']:focus-visible {
+  outline: 2px solid #1b1410;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #f2eadb;
+}

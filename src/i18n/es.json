@@ -278,5 +278,9 @@
         "expirada": "Expiradas"
       }
     }
+  },
+  "Web": {
+    "aviso": "Demo web: sin notificaciones. Las reservas se guardan en este navegador.",
+    "masInfo": "Más información"
   }
 }

@@ -14,6 +14,7 @@ import { SalidaPicker } from '@/components/tour/SalidaPicker';
 import {
   Aviso,
   Cargando,
+  Enlace,
   ErrorCarga,
   FilaVolver,
   NoEncontrado,
@@ -27,6 +28,7 @@ import { formatearDuracion } from '@/lib/fechas';
 import { t, useIdioma } from '@/lib/i18n';
 import { urlImagen } from '@/lib/imagenes';
 import { enlaceWhatsApp } from '@/lib/texto';
+import { OCULTO_AL_LECTOR } from '@/lib/ocultarAlLector';
 
 // Avisos que puede traer la ruta al volver de reservar (?aviso=SIN_CUPO, ...).
 const AVISOS_RESERVA = new Set([
@@ -142,8 +144,7 @@ function ContenidoTour() {
         <Image
           source={{ uri: urlImagen(tour.imagen_url) }}
           accessible={false}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
+          {...OCULTO_AL_LECTOR}
           resizeMode="cover"
           className="aspect-[4/3] w-full bg-borde"
         />
@@ -156,8 +157,11 @@ function ContenidoTour() {
           >
             {nombre}
           </Text>
-          <Pressable
-            accessibilityRole="link"
+          <Enlace
+            href={{
+              pathname: '/negocio/[negocio]',
+              params: { negocio: negocio.slug },
+            }}
             accessibilityLabel={negocio.nombre}
             onPress={() =>
               router.push({
@@ -170,7 +174,7 @@ function ContenidoTour() {
             <Text className="font-label text-etiqueta text-hueso-suave underline">
               {negocio.nombre}
             </Text>
-          </Pressable>
+          </Enlace>
           {descripcion ? (
             <Text className="font-body text-cuerpo text-hueso">
               {descripcion}

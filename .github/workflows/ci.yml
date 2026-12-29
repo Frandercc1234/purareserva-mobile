@@ -33,6 +33,8 @@ jobs:
       - run: npm test
       # Jest no usa Metro: esto detecta un paquete que no se empaqueta.
       - run: npx expo export -p android
+      # La versión web (paso 17) tiene su propio empaquetado: react-native-web y las rutas.
+      - run: npx expo export -p web
 
   rls:
     runs-on: ubuntu-latest

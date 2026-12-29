@@ -14,6 +14,7 @@ import { ReservaForm } from '@/components/reserva/ReservaForm';
 import { precargarMisReservas } from '@/hooks/useMisReservas';
 import { CLAVE_TOKENS } from '@/lib/almacen';
 import { cambiarIdioma } from '@/lib/i18n';
+import { textoAnunciadoWeb } from '@/lib/anuncios';
 import { alConfirmarReserva } from '@/lib/notificaciones';
 import {
   ID_SALIDA,
@@ -1008,6 +1009,9 @@ describe('ReservaForm', () => {
       expect(screen.getByTestId('aviso-pago')).toHaveTextContent(
         /El navegador bloqueó la ventana del pago/,
       );
+      // El aviso se anuncia una sola vez, por la región aria-live y no también por su rol.
+      expect(textoAnunciadoWeb()).toMatch(/El navegador bloqueó la ventana/);
+      expect(screen.queryAllByRole('alert')).toHaveLength(0);
       expect(JSON.parse(local.get(CLAVE_TOKENS)!)).toEqual([TOKEN]);
 
       // El toque del usuario es un gesto válido: esta vez el navegador la abre.
@@ -1028,6 +1032,21 @@ describe('ReservaForm', () => {
       await esperar();
       expect(servidor.consultarLlamadas()).toBe(1);
       expect(abrir).not.toHaveBeenCalled();
+    });
+
+    it('con los campos vacíos anuncia una sola vez la lista, por la región aria-live, sin roles de alerta duplicados', async () => {
+      await mostrar();
+      await pagar();
+
+      expect(textoAnunciadoWeb().trim()).toBe(
+        'Revisá: nombre, correo, teléfono',
+      );
+      expect(screen.queryAllByRole('alert')).toHaveLength(0);
+      // Cada error sigue visible como texto.
+      expect(screen.getByTestId('campo-nombre')).toHaveProp(
+        'aria-invalid',
+        true,
+      );
     });
 
     it('un error solo de personas no pide el nodo nativo ni mueve el foco del lector, y el error queda visible', async () => {
@@ -1054,11 +1073,11 @@ describe('ReservaForm', () => {
       expect(nodo).not.toHaveBeenCalled();
       expect(enfocar).not.toHaveBeenCalled();
       expect(foco).not.toHaveBeenCalled();
-      expect(
-        [...anunciar.mock.calls, ...anunciarEnCola.mock.calls].map((a) => a[0]),
-      ).toEqual(['Revisá: personas']);
-      // En la web lo que le llega al usuario es el texto del error con rol de alerta.
-      expect(screen.getAllByRole('alert').length).toBeGreaterThan(0);
+      // En la web el anuncio va a la región aria-live: el texto del error no lleva además el
+      // rol de alerta, o el lector lo diría dos veces.
+      expect(textoAnunciadoWeb().trim()).toBe('Revisá: personas');
+      expect(screen.queryAllByRole('alert')).toHaveLength(0);
+      expect(screen.getByTestId('personas-valor')).toBeOnTheScreen();
       enfocar.mockRestore();
       nodo.mockRestore();
     });

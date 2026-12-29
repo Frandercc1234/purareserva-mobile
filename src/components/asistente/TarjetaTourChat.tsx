@@ -1,11 +1,15 @@
-import { Image, Pressable, Text, View } from 'react-native';
+import type { Href } from 'expo-router';
+import { Image, Text, View } from 'react-native';
+import { Enlace } from '@/components/ui/Enlace';
 import { useTextoGrande } from '@/hooks/useZonaSegura';
 import { t } from '@/lib/i18n';
 import { urlImagen } from '@/lib/imagenes';
 import type { TourParaChat } from '@/lib/asistente';
+import { OCULTO_AL_LECTOR } from '@/lib/ocultarAlLector';
 
 type Props = {
   tour: TourParaChat;
+  href: Href | string;
   onPress: () => void;
   testID?: string;
 };
@@ -14,7 +18,7 @@ type Props = {
 const linea = { boxShadow: '0 1px 0 rgba(27, 20, 16, 0.08)' } as const;
 
 /** Tarjeta de un tour que encontró el asistente. Tocarla abre el tour. */
-export function TarjetaTourChat({ tour, onPress, testID }: Props) {
+export function TarjetaTourChat({ tour, href, onPress, testID }: Props) {
   // Con texto grande la miniatura pasa arriba, a todo el ancho, y los datos abajo.
   const apilada = useTextoGrande();
   const proxima = tour.salidas[0];
@@ -26,8 +30,8 @@ export function TarjetaTourChat({ tour, onPress, testID }: Props) {
     : null;
 
   return (
-    <Pressable
-      accessibilityRole="link"
+    <Enlace
+      href={href}
       accessibilityLabel={[
         tour.tour,
         tour.negocio,
@@ -49,8 +53,7 @@ export function TarjetaTourChat({ tour, onPress, testID }: Props) {
         <Image
           source={{ uri: urlImagen(tour.imagen_url) }}
           accessible={false}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
+          {...OCULTO_AL_LECTOR}
           resizeMode="cover"
           className={`aspect-[4/3] rounded-control bg-borde ${
             apilada ? 'w-full' : 'w-[104px] self-start'
@@ -77,6 +80,6 @@ export function TarjetaTourChat({ tour, onPress, testID }: Props) {
           ) : null}
         </View>
       </View>
-    </Pressable>
+    </Enlace>
   );
 }

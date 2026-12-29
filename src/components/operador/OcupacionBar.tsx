@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 import { type Idioma, t } from '@/lib/i18n';
+import { ocultoAlLectorSi } from '@/lib/ocultarAlLector';
 
 type Props = {
   ocupados: number;
@@ -25,9 +26,7 @@ export function OcupacionBar({
   return (
     <View
       accessible={!soloVisual}
-      accessibilityElementsHidden={soloVisual || undefined}
-      importantForAccessibility={soloVisual ? 'no-hide-descendants' : undefined}
-      aria-hidden={soloVisual || undefined}
+      {...ocultoAlLectorSi(soloVisual)}
       accessibilityRole="progressbar"
       accessibilityLabel={t('Operador.ocupacion', {}, idioma)}
       accessibilityValue={{

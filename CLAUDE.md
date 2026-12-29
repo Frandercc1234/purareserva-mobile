@@ -390,7 +390,7 @@ Todas tienen estado de carga (esqueleto), vacío y error con botón "Reintentar"
 
 **Acceso a Ajustes.** Se abre con un texto "Ajustes" arriba a la derecha en Explorar, con zona táctil de 44 px. No es una quinta pestaña.
 
-En la versión web, `_layout.tsx` muestra un `Aviso` fijo arriba: "Versión web de demostración: sin notificaciones y con las reservas guardadas en este navegador. Para la experiencia completa usá el APK o Expo Go." Tiene un enlace al README.
+En la versión web, `_layout.tsx` muestra una franja fija arriba, de una o dos líneas a 375 px: "Demo web: sin notificaciones. Las reservas se guardan en este navegador." (en inglés: "Web demo: no notifications. Bookings are saved in this browser."), con un enlace "Más información" / "Learn more" al README, que tiene una zona táctil de 44 px. La explicación larga (para la experiencia completa, el APK o Expo Go) va en el README.
 
 ## 10. UI
 
@@ -429,7 +429,7 @@ En la versión web, `_layout.tsx` muestra un `Aviso` fijo arriba: "Versión web 
 **Accesibilidad.**
 - **Texto dinámico:** `allowFontScaling` activo en todo. Los títulos display tienen `maxFontSizeMultiplier={1.5}` y las etiquetas de las pestañas 1.2; el resto sin límite. Con el tamaño de texto más grande, nada se corta: los textos pasan a varias líneas y las filas crecen.
 - **Objetivos táctiles:** mínimo 44 x 44 (`hitSlop` donde el elemento visible es menor).
-- **Lector de pantalla:** cada elemento con `accessibilityRole` y `accessibilityLabel` en el idioma actual. `TourCard` se lee como una sola unidad: "<tour>, <negocio>, <precio>, <duración>". Los estados (`Badge`) se leen con texto, no solo con color. Los errores de formulario se anuncian con `AccessibilityInfo.announceForAccessibility` y llevan el foco al primer campo con error.
+- **Lector de pantalla:** cada elemento con `accessibilityRole` y `accessibilityLabel` en el idioma actual. `TourCard` se lee como una sola unidad: "<tour>, <negocio>, <precio>, <duración>". Los estados (`Badge`) se leen con texto, no solo con color. Los errores de formulario se anuncian con `anunciar` (`src/lib/anuncios.ts`) y llevan el foco al primer campo con error. En iOS y Android `anunciar` llama a `AccessibilityInfo.announceForAccessibility`; en la web esa función no hace nada (react-native-web la deja vacía), así que `anunciar` escribe en una región `aria-live` (`RegionAnuncios`, montada una vez en `app/_layout.tsx`). Los textos que ya se anuncian no llevan además `accessibilityRole="alert"` en la web (`rolAlertaSiNoSeAnuncia`), o el lector los diría dos veces.
 - **Contraste:** los pares de DESIGN.md ya calculados. No se agrega ningún color nuevo.
 - **Movimiento:** solo opacidad y transformaciones, 150 a 320 ms. Con "Reducir movimiento" activo no hay animaciones de entrada (`AccessibilityInfo.isReduceMotionEnabled`).
 
@@ -720,7 +720,10 @@ npx skills find stripe checkout
 - `Platform.OS === 'web'`: sin notificaciones, `almacen.ts` en localStorage, Checkout en pestaña nueva y aviso fijo (sección 9).
 - Accesibilidad en la web (estado al 28-dic):
   - `findNodeHandle` ya no está pendiente: `ReservaForm` no lo llama ni mueve el foco del lector cuando `Platform.OS === 'web'` (en react-native-web `findNodeHandle` lanza un error). Tiene prueba en `tests/componentes/ReservaForm.test.tsx`. En iOS y Android queda igual.
-  - Sigue pendiente `aria-hidden`: react-native-web no entiende `accessibilityElementsHidden` ni `importantForAccessibility`, así que donde se oculta algo al lector hay que sumar `aria-hidden`. Ya lo tiene `OcupacionBar` (`soloVisual`); falta, entre otros, en `TourCard`, `Campo`, `Boton`, `Filtros`, `Escribiendo`, `TarjetaTourChat` y las pantallas de negocio y de tour.
+  - `aria-hidden` ya no está pendiente: react-native-web no entiende `accessibilityElementsHidden` ni `importantForAccessibility`, así que lo que se oculta al lector lleva las tres propiedades a la vez, con `{...OCULTO_AL_LECTOR}` (`src/lib/ocultarAlLector.ts`) o `ocultoAlLectorSi(condicion)`. Se aplica en `TourCard`, `Campo`, `Boton`, `Filtros`, `Escribiendo`, `TarjetaTourChat`, `OcupacionBar` y las pantallas de negocio y de tour.
+  - `announceForAccessibility` no hace nada en react-native-web: se resuelve con la región `aria-live` de `RegionAnuncios` y el módulo `anunciar`. Cubre los errores del formulario, los avisos de pago y "Reserva confirmada".
+  - La franja fija de versión web (`AvisoWeb`, con enlace al README) y la columna centrada de 480 px máximo están en `app/_layout.tsx`. `vercel.json` reescribe las rutas de la app a `/index.html`, deja pasar `/_expo/` y `/assets/` y manda las cabeceras `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` y `Content-Security-Policy: frame-ancestors 'none'`.
+  - Los enlaces de navegación dentro de la app (rol `link`) pasan por `Enlace` (`src/components/ui/Enlace.tsx`; el enlace externo al README de `AvisoWeb` es un `<a>` propio): en la web es un `<a>` real (Enter lo activa y Ctrl o Cmd abren otra pestaña); en iOS y Android es el `Pressable` de siempre. El foco visible con el teclado está en `global.css`.
 - Nuevo proyecto en Vercel (plan Hobby gratis), `purareserva-movil`, conectado al repo, con las variables `EXPO_PUBLIC_*` de producción.
 - Agregar el dominio asignado a `MOVIL_ORIGENES` en el proyecto web de Vercel y redesplegar la web.
 - **Verificación:**
@@ -822,6 +825,7 @@ Esta sección va también, tal cual, en el README.
 - **Maestro no cubre iOS.** Los flujos E2E corren solo en el emulador de Android. iOS se prueba a mano en un iPhone con Expo Go.
 - **En la versión web, los tokens de reserva quedan en localStorage.** El navegador no tiene un almacenamiento seguro como SecureStore. Quien tenga acceso a ese navegador puede ver y cancelar esas reservas. La versión web tampoco tiene notificaciones.
 - **En la versión web, el token también queda en la URL y en el historial.** La pantalla de detalle es `/reserva/<token>`, igual que el enlace del correo de la web, así que el token aparece en la barra de direcciones y en el historial del navegador. Quien tenga acceso a ese historial puede abrir y cancelar esa reserva. En iOS y Android el token solo aparece en la ruta interna de la app.
+- **En la versión web, el token de `/reserva/<token>` también queda en los registros del servidor de Vercel.** Al recargar o abrir esa ruta, el navegador manda el token en la dirección al servidor que sirve la página, y Vercel lo puede registrar. Es el mismo riesgo del enlace del correo de la web. Las cabeceras de `vercel.json` (`Referrer-Policy: strict-origin-when-cross-origin`) evitan que viaje a terceros como Stripe.
 - **Stripe en modo de prueba.** No se cobra dinero real. Se paga con la tarjeta 4242 4242 4242 4242.
 - **Cerrar sesión sin conexión.** Borra la sesión del teléfono, pero el servidor la mantiene válida hasta que venza: el refresh token no se revoca si no hay red.
 - **Sin Universal Links ni App Links verificados.** Los deep links usan el esquema `purareserva://` en el APK y `exp://` en Expo Go.

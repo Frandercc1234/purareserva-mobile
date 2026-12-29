@@ -278,5 +278,9 @@
         "expirada": "Expired"
       }
     }
+  },
+  "Web": {
+    "aviso": "Web demo: no notifications. Bookings are saved in this browser.",
+    "masInfo": "Learn more"
   }
 }

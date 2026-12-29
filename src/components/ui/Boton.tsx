@@ -1,4 +1,5 @@
 import { ActivityIndicator, Pressable, Text } from 'react-native';
+import { OCULTO_AL_LECTOR } from '@/lib/ocultarAlLector';
 
 export type VarianteBoton = 'primario' | 'secundario' | 'sobre-oscuro';
 
@@ -69,7 +70,7 @@ export function Boton({
       {cargando ? (
         <ActivityIndicator
           color={colorIndicador[variante]}
-          accessibilityElementsHidden
+          {...OCULTO_AL_LECTOR}
         />
       ) : null}
       <Text
