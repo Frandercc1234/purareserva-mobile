@@ -86,7 +86,9 @@ describe('release.yml: reglas de seguridad', () => {
     expect(comprobar.match(/secrets\.ANDROID_/g)).toHaveLength(4);
     expect(firmar.match(/secrets\.ANDROID_/g)).toHaveLength(4);
     // La comprobación va antes de instalar dependencias.
-    expect(yml.indexOf('Comprobar el keystore')).toBeLessThan(yml.indexOf('- run: npm ci'));
+    expect(yml.indexOf('Comprobar el keystore')).toBeLessThan(
+      yml.indexOf('- run: npm ci'),
+    );
   });
 
   it('no usa cachés ni actualiza nada con `latest`', () => {
