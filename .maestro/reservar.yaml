@@ -1,0 +1,64 @@
+# Reserva hasta que se abre Stripe Checkout (en modo de prueba) y la reserva queda
+# "Pendiente de pago" en Mis reservas. No se paga: no se escribe ninguna tarjeta.
+# Necesita la web local con STRIPE_SECRET_KEY de prueba y salida a internet.
+appId: com.frandercc.purareserva
+---
+- launchApp:
+    clearState: true
+- runFlow: subflows/idioma-es.yaml
+- extendedWaitUntil:
+    visible:
+      id: tour-canopy-rincon
+    timeout: 30000
+- tapOn:
+    id: tour-canopy-rincon
+- scrollUntilVisible:
+    element:
+      id: "salida-.*"
+    timeout: 30000
+- tapOn:
+    id: "salida-.*"
+- tapOn:
+    id: boton-reservar
+
+- extendedWaitUntil:
+    visible:
+      id: campo-nombre
+    timeout: 30000
+- tapOn:
+    id: campo-nombre
+- inputText: "Maestro CI"
+- tapOn:
+    id: campo-email
+- inputText: "ci@example.com"
+- tapOn:
+    id: campo-telefono
+- inputText: "88888888"
+- hideKeyboard
+- tapOn:
+    id: boton-pagar
+
+# La app pasa a segundo plano: se abre Checkout en el navegador (Chrome Custom Tab).
+- extendedWaitUntil:
+    notVisible:
+      id: boton-pagar
+    timeout: 60000
+- extendedWaitUntil:
+    visible: "(?i).*stripe.*"
+    timeout: 30000
+
+# Se vuelve a la app sin pagar y la reserva queda guardada como pendiente.
+- back
+- extendedWaitUntil:
+    visible:
+      id: boton-pagar
+    timeout: 30000
+- tapOn:
+    id: boton-volver
+- tapOn:
+    id: boton-volver
+- tapOn:
+    id: pestana-reservas
+- extendedWaitUntil:
+    visible: ".*Pendiente de pago.*"
+    timeout: 30000

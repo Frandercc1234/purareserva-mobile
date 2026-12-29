@@ -1,0 +1,14 @@
+# Asistente con el modelo simulado de la web local (ASISTENTE_MOCK=1): una pregunta sobre
+# tours devuelve tarjetas reales del seed.
+appId: com.frandercc.purareserva
+---
+- launchApp:
+    clearState: true
+- runFlow: subflows/idioma-es.yaml
+- tapOn:
+    id: pestana-asistente
+- tapOn: "¿Qué tours hay mañana?"
+- extendedWaitUntil:
+    visible:
+      id: tarjeta-tour-chat
+    timeout: 60000

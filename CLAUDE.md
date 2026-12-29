@@ -457,7 +457,7 @@ En la versión web, `_layout.tsx` muestra un `Aviso` fijo arriba: "Versión web 
 | Secreto | De dónde sale |
 |---|---|
 | `STRIPE_SECRET_KEY` | La misma clave `sk_test_` de Stripe en modo prueba que usa el CI de la web. La web local la necesita para crear la sesión de Checkout en el flujo de reserva de Maestro. |
-| `RESEND_API_KEY` | La misma clave de Resend que usa el CI de la web. La web local la lee al enviar correos de confirmación. Si el envío falla, se registra y la reserva sigue. |
+| `RESEND_API_KEY` | No es un secreto: el CI usa un valor de relleno (`re_ci_relleno_no_es_una_clave`), porque ningún flujo de Maestro confirma un pago y nunca se envía un correo. Si algún día un flujo confirmara un pago, el envío fallaría, se registraría y la reserva seguiría. |
 | `ANDROID_KEYSTORE_BASE64` | Keystore creado una vez con `keytool -genkeypair -v -keystore purareserva.jks -alias purareserva -keyalg RSA -keysize 2048 -validity 10000` y pasado a base64. Es gratis. |
 | `ANDROID_KEYSTORE_PASSWORD` | La que se eligió al crearlo |
 | `ANDROID_KEY_ALIAS` | `purareserva` |
@@ -705,11 +705,11 @@ npx skills find stripe checkout
   6. `asistente.yaml`: con `ASISTENTE_MOCK=1` en la web local, mandar un mensaje y ver una tarjeta de tour.
   7. `operador.yaml`: entrar como `dueno1@test.com`, ver "Aventuras Rincón" y no ver "Mar y Sol Tamarindo".
 - `.github/workflows/ci.yml` en cada push y PR:
-  - Job `calidad`: `npm ci`, `lint`, `typecheck` y `npm test`.
-  - Job `rls`: checkout de `Frandercc1234/purareserva`, `supabase/setup-cli`, `supabase start -x studio,imgproxy,vector,logflare,edge-runtime,mailpit` y `supabase db reset` dentro de ese repo, después `npm run test:integracion`.
+  - Job `calidad`: `npm ci`, `lint`, `typecheck`, `npm test` y `npx expo export -p android` (Jest no usa Metro y no detectaría un paquete que no se empaqueta).
+  - Job `rls`: checkout de `Frandercc1234/purareserva`, `supabase/setup-cli` con la versión de la CLI **fijada** (no `latest`), `supabase start -x studio,imgproxy,vector,logflare,edge-runtime,mailpit` y `supabase db reset` dentro de ese repo, después `npm run test:integracion`.
 - `.github/workflows/e2e-android.yml` en cada PR y push a `main`, en `ubuntu-latest`:
-  - Job `apk`: calcular la huella nativa con `@expo/fingerprint`. Si hay caché con esa huella, se usa el APK guardado. Si no, `APP_VARIANT=e2e npx expo prebuild -p android --no-install` y `./gradlew :app:assembleRelease` con el keystore de depuración, con caché de Gradle. Se sube el APK como artefacto.
-  - Job `e2e` (necesita `apk`): levantar Supabase local desde el repo web como en `rls`. Compilar y arrancar la web en el puerto 3000 con las mismas variables del job `e2e` del CI web: `ASISTENTE_MOCK=1`, `STRIPE_WEBHOOK_SECRET=whsec_ci_secreto_solo_para_pruebas`, `EMAIL_FROM=PuraReserva <onboarding@resend.dev>`, `STRIPE_SECRET_KEY` y `RESEND_API_KEY` de los secretos, y las claves de `supabase status -o env`. Habilitar KVM. Iniciar el emulador con `reactivecircus/android-emulator-runner@v2` (API 34, x86_64). Instalar el APK con `adb install`, instalar Maestro y correr `maestro test .maestro/`.
+  - Job `apk`: el APK de release lleva el JS adentro, así que la caché **no puede depender solo de la huella nativa** (`@expo/fingerprint`): se probaría código viejo. La clave de la caché del APK combina la huella nativa con un hash de `app/`, `src/`, `assets/`, `package-lock.json`, `app.config.ts`, los archivos de configuración (`metro.config.js`, `metro.babel-transformer.js`, `babel.config.js`, `tailwind.config.js`, `global.css`) y las `EXPO_PUBLIC_*` del build. Sin `restore-keys` para el APK: o coincide todo o se compila. Si hay caché con esa clave, se usa el APK guardado. Si no, `APP_VARIANT=e2e npx expo prebuild -p android --no-install` y `./gradlew :app:assembleRelease` con el keystore de depuración, con la caché de Gradle aparte (esa sí puede tener `restore-keys`). Se sube el APK como artefacto. Los secretos no entran en el APK: solo lleva las `EXPO_PUBLIC_*`, que son públicas.
+  - Job `e2e` (necesita `apk`): levantar Supabase local desde el repo web como en `rls`. Compilar y arrancar la web en el puerto 3000 con las mismas variables del job `e2e` del CI web: `ASISTENTE_MOCK=1`, `ASISTENTE_SALT` con un valor fijo de CI (sin ella no se crean reservas: el límite de reservas usa `sha256(ip + salt)`), `STRIPE_WEBHOOK_SECRET=whsec_ci_secreto_solo_para_pruebas`, `EMAIL_FROM=PuraReserva <onboarding@resend.dev>`, `RESEND_API_KEY` de relleno, `STRIPE_SECRET_KEY` del secreto (el único secreto del job: si falta o no empieza con `sk_test_`, el job falla con un mensaje claro antes de hacer nada) y las claves de `supabase status -o env`. El repo web se descarga en una versión fija (commit), no en `main`. Habilitar KVM. Iniciar el emulador con `reactivecircus/android-emulator-runner@v2` (API 34, x86_64). Instalar el APK con `adb install`, instalar Maestro **en una versión fija** y correr `maestro test .maestro/`. Los workflows llevan `permissions: contents: read`, no imprimen secretos y solo usan Supabase y web locales del runner: nunca producción ni Maestro Cloud.
   - Si falla, sube la salida de Maestro. `timeout-minutes: 45`.
 - Tiempos esperados según proyectos parecidos: 25 a 30 min sin caché del APK y unos 10 min con caché (el arranque del Supabase local y la web suma tiempo). Se anotan los tiempos reales en el README.
 - **Verificación:** en un PR de prueba pasan los 3 workflows. Se anotan en el README los tiempos medidos de la primera corrida y de una con caché.
@@ -718,6 +718,9 @@ npx skills find stripe checkout
 
 - `app.config.ts` con `web.output: 'single'`. `vercel.json` con build `npx expo export -p web`, salida `dist` y reescritura de todo a `/index.html`.
 - `Platform.OS === 'web'`: sin notificaciones, `almacen.ts` en localStorage, Checkout en pestaña nueva y aviso fijo (sección 9).
+- Accesibilidad en la web (estado al 28-dic):
+  - `findNodeHandle` ya no está pendiente: `ReservaForm` no lo llama ni mueve el foco del lector cuando `Platform.OS === 'web'` (en react-native-web `findNodeHandle` lanza un error). Tiene prueba en `tests/componentes/ReservaForm.test.tsx`. En iOS y Android queda igual.
+  - Sigue pendiente `aria-hidden`: react-native-web no entiende `accessibilityElementsHidden` ni `importantForAccessibility`, así que donde se oculta algo al lector hay que sumar `aria-hidden`. Ya lo tiene `OcupacionBar` (`soloVisual`); falta, entre otros, en `TourCard`, `Campo`, `Boton`, `Filtros`, `Escribiendo`, `TarjetaTourChat` y las pantallas de negocio y de tour.
 - Nuevo proyecto en Vercel (plan Hobby gratis), `purareserva-movil`, conectado al repo, con las variables `EXPO_PUBLIC_*` de producción.
 - Agregar el dominio asignado a `MOVIL_ORIGENES` en el proyecto web de Vercel y redesplegar la web.
 - **Verificación:**

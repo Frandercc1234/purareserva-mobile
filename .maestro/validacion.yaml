@@ -1,0 +1,31 @@
+# Formulario de reserva vacío: se ven los errores por campo y no se crea ninguna reserva.
+appId: com.frandercc.purareserva
+---
+- launchApp:
+    clearState: true
+- runFlow: subflows/idioma-es.yaml
+- extendedWaitUntil:
+    visible:
+      id: tour-canopy-rincon
+    timeout: 30000
+- tapOn:
+    id: tour-canopy-rincon
+- scrollUntilVisible:
+    element:
+      id: "salida-.*"
+    timeout: 30000
+- tapOn:
+    id: "salida-.*"
+- tapOn:
+    id: boton-reservar
+- extendedWaitUntil:
+    visible:
+      id: boton-pagar
+    timeout: 30000
+- tapOn:
+    id: boton-pagar
+- assertVisible: "Ingresá tu nombre.*"
+- scrollUntilVisible:
+    element: "Ingresá un correo válido"
+- scrollUntilVisible:
+    element: "Ingresá un teléfono válido.*"

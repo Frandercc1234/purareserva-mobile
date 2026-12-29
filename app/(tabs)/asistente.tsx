@@ -281,6 +281,7 @@ export default function Asistente() {
                     <TarjetaTourChat
                       key={b.clave}
                       tour={b.tour}
+                      testID="tarjeta-tour-chat"
                       onPress={() => abrir(rutaDesdeEnlaceWeb(b.tour.url))}
                     />
                   );

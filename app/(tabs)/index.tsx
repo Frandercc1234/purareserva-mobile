@@ -83,6 +83,7 @@ export default function Explorar() {
           accessibilityRole="link"
           accessibilityLabel={t('Ajustes.acceso')}
           onPress={() => router.push('/ajustes')}
+          testID="boton-ajustes"
           className="-mr-sm min-h-[44px] min-w-[44px] items-center justify-center px-sm active:opacity-80"
         >
           <Text className="font-label text-cuerpo text-carbon">

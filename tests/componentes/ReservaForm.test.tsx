@@ -1029,5 +1029,38 @@ describe('ReservaForm', () => {
       expect(servidor.consultarLlamadas()).toBe(1);
       expect(abrir).not.toHaveBeenCalled();
     });
+
+    it('un error solo de personas no pide el nodo nativo ni mueve el foco del lector, y el error queda visible', async () => {
+      const foco = TextInput.prototype.focus as jest.Mock;
+      foco.mockClear();
+      const enfocar = jest
+        .spyOn(AccessibilityInfo, 'setAccessibilityFocus')
+        .mockImplementation(() => {});
+      // En react-native-web findNodeHandle lanza un error: si el código lo llamara, fallaría.
+      const nodo = jest
+        .spyOn(require('react-native'), 'findNodeHandle')
+        .mockImplementation(() => {
+          throw new Error('findNodeHandle no existe en la web');
+        });
+      servidor.estado.crear = async () =>
+        responder(400, {
+          error: 'VALIDACION',
+          campos: { personas: 'Too big' },
+        });
+      await mostrar();
+      await llenar();
+      await pagar();
+
+      expect(nodo).not.toHaveBeenCalled();
+      expect(enfocar).not.toHaveBeenCalled();
+      expect(foco).not.toHaveBeenCalled();
+      expect(
+        [...anunciar.mock.calls, ...anunciarEnCola.mock.calls].map((a) => a[0]),
+      ).toEqual(['Revisá: personas']);
+      // En la web lo que le llega al usuario es el texto del error con rol de alerta.
+      expect(screen.getAllByRole('alert').length).toBeGreaterThan(0);
+      enfocar.mockRestore();
+      nodo.mockRestore();
+    });
   });
 });

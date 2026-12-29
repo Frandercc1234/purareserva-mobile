@@ -1,0 +1,53 @@
+# Explorar: filtrar por negocio, quitar el filtro, buscar y abrir un tour.
+appId: com.frandercc.purareserva
+---
+- launchApp:
+    clearState: true
+- runFlow: subflows/idioma-es.yaml
+
+# Filtro por negocio: solo quedan los tours de Mar y Sol Tamarindo.
+- extendedWaitUntil:
+    visible:
+      id: tour-canopy-rincon
+    timeout: 30000
+- tapOn:
+    id: boton-filtros
+- tapOn:
+    id: campo-negocio
+- tapOn:
+    text: "Mar y Sol Tamarindo"
+    childOf:
+      id: opciones-negocio
+- tapOn:
+    id: filtros-aplicar
+- assertVisible:
+    id: tour-catamaran-atardecer
+- assertNotVisible:
+    id: tour-canopy-rincon
+
+# Quitar los filtros devuelve todos los tours.
+- tapOn:
+    id: boton-filtros
+- tapOn:
+    id: filtros-quitar
+- assertVisible:
+    id: tour-canopy-rincon
+
+# Búsqueda por nombre.
+- tapOn:
+    id: buscador
+- inputText: "canopy"
+- hideKeyboard
+- assertVisible:
+    id: tour-canopy-rincon
+- assertNotVisible:
+    id: tour-snorkel-bahia
+
+# Abrir el tour.
+- tapOn:
+    id: tour-canopy-rincon
+- extendedWaitUntil:
+    visible:
+      id: boton-reservar
+    timeout: 30000
+- assertVisible: "Canopy en el Rincón"
