@@ -51,3 +51,11 @@ appId: com.frandercc.purareserva
       id: boton-reservar
     timeout: 30000
 - assertVisible: "Canopy en el Rincón"
+
+# "Punto de encuentro" está más abajo en el detalle: se desplaza hasta verlo, sin depender del
+# alto de la pantalla. release.yml comprueba lo mismo contra producción
+# (.maestro-release/explorar-produccion.yaml).
+- scrollUntilVisible:
+    element: "Punto de encuentro"
+    direction: DOWN
+    timeout: 30000

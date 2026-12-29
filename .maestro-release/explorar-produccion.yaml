@@ -13,11 +13,13 @@ appId: com.frandercc.purareserva
       id: tour-canopy-rincon
     timeout: 60000
 
-# Detalle del tour (solo se mira: no se toca "Reservar"). Se espera "Punto de encuentro",
-# que solo existe en el detalle: el título también está en la tarjeta de la lista, y "Reservar"
-# depende de que haya salidas con cupo.
+# Detalle del tour (solo se mira: no se toca "Reservar"). Se desplaza hasta "Punto de encuentro",
+# que solo existe en el detalle y no depende del alto de la pantalla: el título también está en
+# la tarjeta de la lista, y "Reservar" depende de que haya salidas con cupo. Es la misma
+# comprobación que el final de .maestro/explorar.yaml, que corre en el E2E de cada PR.
 - tapOn:
     id: tour-canopy-rincon
-- extendedWaitUntil:
-    visible: "Punto de encuentro"
-    timeout: 30000
+- scrollUntilVisible:
+    element: "Punto de encuentro"
+    direction: DOWN
+    timeout: 60000
