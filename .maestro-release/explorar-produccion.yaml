@@ -1,0 +1,24 @@
+# Prueba del APK de release contra producción. SOLO LECTURA: abre Explorar, ve los tours reales
+# y abre el detalle de uno. No reserva, no inicia sesión, no usa el asistente y no toca Ajustes
+# más que para fijar el idioma. Lo corre release.yml en el emulador antes de publicar.
+appId: com.frandercc.purareserva
+---
+- launchApp:
+    clearState: true
+- runFlow: ../.maestro/subflows/idioma-es.yaml
+
+# Los tours de la demo vienen de Supabase de producción.
+- extendedWaitUntil:
+    visible:
+      id: tour-canopy-rincon
+    timeout: 60000
+- assertVisible:
+    id: tour-catamaran-atardecer
+
+# Detalle del tour (solo se mira: no se toca "Reservar").
+- tapOn:
+    id: tour-canopy-rincon
+# Se espera el título y no "Reservar": ese botón depende de que haya salidas con cupo.
+- extendedWaitUntil:
+    visible: "Canopy en el Rincón"
+    timeout: 30000

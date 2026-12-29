@@ -459,15 +459,15 @@ En la versión web, `_layout.tsx` muestra una franja fija arriba, de una o dos l
 | `STRIPE_SECRET_KEY` | La misma clave `sk_test_` de Stripe en modo prueba que usa el CI de la web. La web local la necesita para crear la sesión de Checkout en el flujo de reserva de Maestro. |
 | `RESEND_API_KEY` | No es un secreto: el CI usa un valor de relleno (`re_ci_relleno_no_es_una_clave`), porque ningún flujo de Maestro confirma un pago y nunca se envía un correo. Si algún día un flujo confirmara un pago, el envío fallaría, se registraría y la reserva seguiría. |
 | `ANDROID_KEYSTORE_BASE64` | Keystore creado una vez con `keytool -genkeypair -v -keystore purareserva.jks -alias purareserva -keyalg RSA -keysize 2048 -validity 10000` y pasado a base64. Es gratis. |
-| `ANDROID_KEYSTORE_PASSWORD` | La que se eligió al crearlo |
+| `ANDROID_KEYSTORE_PASSWORD` | La que se eligió al crearlo. El keystore es PKCS12 (el formato por defecto de `keytool` actual): la contraseña del keystore y la de la clave son la misma. |
 | `ANDROID_KEY_ALIAS` | `purareserva` |
-| `ANDROID_KEY_PASSWORD` | La que se eligió al crearlo |
+| `ANDROID_KEY_PASSWORD` | La misma que `ANDROID_KEYSTORE_PASSWORD` (PKCS12 no admite una distinta para la clave). Se carga igual porque el workflow exige los cuatro. |
 
 ### Variable nueva en la web (Vercel y `.env.example`)
 
 | Variable | Ejemplo | De dónde sale |
 |---|---|---|
-| `MOVIL_ORIGENES` | `https://purareserva-movil.vercel.app,http://localhost:8081` | El dominio que Vercel asigne al proyecto web de la app en el paso 17, más el de Expo web en local. |
+| `MOVIL_ORIGENES` | `https://purareserva-movil.vercel.app` | El dominio del proyecto `purareserva-movil` en Vercel (paso 17, ya cargado en producción). Solo ese dominio, sin localhost: para probar Expo web contra la web local se agrega `http://localhost:8081` en el `.env` local de la web, nunca en producción. |
 
 ## 12. Orden de construcción
 
@@ -733,8 +733,15 @@ npx skills find stripe checkout
 
 ### Paso 18. APK de release
 
-- `.github/workflows/release.yml` al publicar una etiqueta `v*`: prebuild con `APP_VARIANT=produccion` y `assembleRelease` firmado con los secretos `ANDROID_*`. El APK se sube al GitHub Release de esa etiqueta.
-- **Verificación:** la etiqueta `v1.0.0` crea un Release con `purareserva-v1.0.0.apk`. Instalado en el emulador del CI (`adb install`) abre Explorar con datos de producción. Este último paso corre como job del mismo workflow.
+- `.github/workflows/release.yml`, con cinco jobs encadenados: `comprobar-keystore` → `compilar` → `firmar` → `probar` → `publicar`. Se dispara con una etiqueta `v*` y también a mano (`workflow_dispatch`): a mano hace todo menos publicar, para ensayar antes de crear la etiqueta. Un PR que toca esos archivos pasa por el mismo camino pero sin secretos: `compilar` y `firmar` corren, y `firmar` ensaya los scripts con un keystore descartable creado en el momento (ese APK no se sube ni se prueba en el emulador).
+  1. **`comprobar-keystore`:** job corto y propio, con los secretos y sin `npm ci` ni acciones de terceros. Falla en segundos, con un mensaje claro y sin mostrar valores, si falta un secreto, la contraseña no abre el keystore, no es PKCS12 o no tiene el alias.
+  2. **`compilar`:** **sin ningún secreto.** `expo prebuild` con `APP_VARIANT=produccion` y las `EXPO_PUBLIC_*` de producción de `.github/scripts/app-release.env` (públicas, como `app-e2e.env`), `assembleRelease` para `arm64-v8a`, `armeabi-v7a` y `x86_64` (un solo APK que instala en teléfonos reales y en el emulador). Sin ninguna caché (ni la de npm ni la de Gradle, ni las de otros workflows). Comprueba que el APK trae los tres ABI, que el manifiesto no permite HTTP sin cifrar (`usesCleartextTraffic`, `networkSecurityConfig`) y que el código no menciona las direcciones locales del proyecto (`10.0.2.2`, `localhost:54321`, `localhost:3000`) y sí las de producción. Entrega el APK sin firma de release (la plantilla de Expo lo firma con la clave de depuración) como artefacto `apk-SIN-FIRMAR-no-publicar` (un día de vida) y su SHA-256 como output del job.
+  3. **`firmar`:** máquina nueva. Checkout, comprueba el SHA-256 del artefacto contra el output de `compilar`, firma y verifica. Sin `npm ci`, sin Gradle y sin ejecutar nada del artefacto (`apksigner`, `zipalign` y `keytool` lo leen como datos). Deja el APK firmado (`purareserva-vX.Y.Z.apk`) y su `.sha256` como artefacto `apk-release`.
+  4. **`probar`:** instala el APK firmado en un emulador (API 34, x86_64) y corre `.maestro-release/explorar-produccion.yaml`: abre Explorar con datos de producción y entra al detalle de un tour. Es de solo lectura: no reserva, no inicia sesión y no usa el asistente (que comparte la cuota diaria de Groq).
+  5. **`publicar`:** solo con una etiqueta y solo si `compilar`, `firmar` y `probar` pasaron. Sube al Release `purareserva-vX.Y.Z.apk` y su `.sha256`, y pone el SHA-256 en las notas. Es el único job con `contents: write`.
+- **Firma y secretos.** Los cuatro secretos `ANDROID_*` existen solo en dos lugares: el job `comprobar-keystore` y el paso "Firmar el APK" del job `firmar`. Se pasan por variables de entorno de ese paso, nunca por argumentos. Quien instala dependencias y compila (`npm ci`, Expo, Gradle: código de terceros) corre en otro job y otra máquina, sin secretos: una dependencia comprometida no puede leer el keystore ni cambiar `apksigner`. El keystore se escribe en `RUNNER_TEMP` con permisos 600 y se borra siempre (al salir del script y en un paso final con `if: always()`). No pasa por logs, artefactos ni cachés. La firma se hace con `apksigner` sobre el APK que dejó Gradle; después `verificar-firma.sh` exige esquema v2, un solo certificado y que no sea el de depuración, y `firmar-apk.sh` compara el certificado del APK con el del keystore. `tests/unit/release-config.test.ts` falla si un secreto `ANDROID_*` aparece en `compilar` o en cualquier job que no sea esos dos. `probar` y `publicar` comparan el APK con el SHA-256 que dio `firmar` como output (no con el `.sha256` que viaja en el mismo artefacto). **Riesgo que queda:** el SHA-256 garantiza que se firma lo que salió de `compilar`, no que eso esté limpio: una dependencia comprometida ya no puede leer el keystore, pero sí alterar el APK antes de que se firme. El APK sin firmar dura un día: reintentar solo `firmar` después de ese plazo obliga a correr todo de nuevo.
+- **Versiones del APK.** La etiqueta tiene que ser `v` + `version` de `app.config.ts`: si no coinciden, el workflow falla antes de compilar. La etiqueta también tiene que apuntar a un commit de `main`. `version` (X.Y.Z) es lo que ve la gente. `android.versionCode` es un entero que Android usa para decidir si un APK es más nuevo que el instalado: **hay que subirlo en 1 en cada APK que se publique** (cada etiqueta nueva), aunque `version` no cambie, porque Android no instala encima un APK con un `versionCode` menor, y con el mismo número no puede saber cuál es más nuevo. El workflow no detecta si se olvidó subirlo. No se baja nunca y no se reutiliza. Un ensayo a mano no consume `versionCode`. Se cambia en el mismo commit que `version`.
+- **Verificación:** la etiqueta `v1.0.0` crea un Release con `purareserva-v1.0.0.apk` y su SHA-256. Antes, un ensayo a mano (`workflow_dispatch`) pasa los jobs `comprobar-keystore`, `compilar`, `firmar` y `probar`. El emulador del CI abre Explorar con datos de producción.
 
 ### Paso 19. README y video
 
@@ -764,7 +771,7 @@ Las pruebas nunca escriben en la base de producción. Las de pago usan Stripe en
 
 1. **Web (repo `purareserva`):** fusionar el PR `movil-api`. Vercel despliega solo. Agregar `MOVIL_ORIGENES` en Vercel (Production) y redesplegar.
 2. **Versión web de la app:** en Vercel, "Add New Project", importar `purareserva-mobile`, sin framework, con build `npx expo export -p web` y salida `dist`. Variables `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` y `EXPO_PUBLIC_SITIO_URL`. Copiar el dominio a `MOVIL_ORIGENES` de la web.
-3. **APK:** cargar los 4 secretos `ANDROID_*`, crear la etiqueta `git tag v1.0.0 && git push origin v1.0.0` y esperar el Release.
+3. **APK:** cargar los 4 secretos `ANDROID_*`, correr `release.yml` a mano para ensayar, subir `version` y `versionCode` si hace falta, crear la etiqueta `git tag v1.0.0 && git push origin v1.0.0` y esperar el Release.
 4. **Expo Go:** con `npx expo start --tunnel` cualquiera con Expo Go del mismo SDK abre la app escaneando el QR. Se explica en el README, aclarando que la computadora de desarrollo tiene que estar encendida.
 5. **Supabase:** sin cambios. El ping `keepalive.yml` de la web sigue evitando la pausa del plan gratis.
 

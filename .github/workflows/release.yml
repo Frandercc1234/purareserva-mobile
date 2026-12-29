@@ -1,0 +1,303 @@
+name: Release Android
+
+# Una etiqueta v* compila, firma, prueba y publica el APK. A mano (workflow_dispatch) hace todo
+# menos publicar: sirve para ensayar antes de crear la etiqueta. En un PR que toca estos
+# archivos pasa por el mismo camino, pero sin secretos: la firma se ensaya con un keystore
+# descartable y no se prueba en el emulador ni se publica.
+#
+# Cadena: comprobar-keystore -> compilar -> firmar -> probar -> publicar.
+# Los secretos ANDROID_* solo existen en comprobar-keystore y en el paso "Firmar el APK" del job
+# firmar. Ninguno de los dos instala dependencias ni ejecuta nada del artefacto (solo los scripts
+# de .github/scripts de este commit): compilar (npm, Expo, Gradle: código de terceros) no tiene
+# ningún secreto.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/release.yml'
+      - '.github/scripts/*release*'
+      - '.github/scripts/firmar-apk.sh'
+      - '.github/scripts/verificar-firma.sh'
+      - '.github/scripts/comprobar-version.sh'
+      - '.github/scripts/comprobar-keystore.sh'
+      - '.maestro-release/**'
+      - 'app.config.ts'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  JAVA_VERSION: '17'
+
+jobs:
+  # Corto y primero: si el keystore o sus datos están mal, falla en segundos y sin gastar los
+  # ~20 minutos de compilar. Con secretos, sin npm ci y sin acciones de terceros: usa el Java
+  # y el keytool que trae la imagen del runner.
+  comprobar-keystore:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Comprobar el keystore y sus secretos
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: bash .github/scripts/comprobar-keystore.sh
+      - name: Borrar el keystore del runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/comprobar-keystore.p12"
+
+  # Compila. SIN NINGÚN SECRETO y sin cachés (ni la de npm ni la de Gradle): lo que se publica
+  # sale solo de este commit. Entrega el APK sin firma de release (la plantilla de Expo lo firma
+  # con la clave de depuración) y su SHA-256.
+  compilar:
+    needs: comprobar-keystore
+    if: ${{ !cancelled() && (needs.comprobar-keystore.result == 'success' || (github.event_name == 'pull_request' && needs.comprobar-keystore.result == 'skipped')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      sha256: ${{ steps.sha.outputs.sha256 }}
+    steps:
+      - name: Anotar la hora de inicio
+        run: echo "INICIO=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm ci
+      - name: Variables públicas del APK
+        run: bash .github/scripts/cargar-env.sh .github/scripts/app-release.env
+      - name: La etiqueta coincide con la versión de app.config.ts
+        id: version
+        run: bash .github/scripts/comprobar-version.sh
+      - name: La etiqueta está en main
+        if: github.ref_type == 'tag'
+        run: |
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            echo "::error::La etiqueta $GITHUB_REF_NAME no apunta a un commit de main."
+            exit 1
+          }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - name: Compilar el APK
+        run: bash .github/scripts/compilar-release.sh
+      - name: Comprobar el APK (ABI, sin HTTP sin cifrar, direcciones de producción)
+        run: bash .github/scripts/comprobar-apk-release.sh apk/app-release.apk
+      - name: Nombre sin firmar y SHA-256
+        id: sha
+        run: |
+          mkdir -p sin-firmar
+          cp apk/app-release.apk sin-firmar/purareserva-SIN-FIRMAR-no-publicar.apk
+          sha256="$(sha256sum sin-firmar/purareserva-SIN-FIRMAR-no-publicar.apk | cut -d' ' -f1)"
+          echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
+          echo "- SHA-256 del APK sin firmar: \`$sha256\`" >> "$GITHUB_STEP_SUMMARY"
+      # Nombre que no se confunde con el final y dura un día.
+      - name: Guardar el APK sin firmar
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk-SIN-FIRMAR-no-publicar
+          path: sin-firmar/
+          if-no-files-found: error
+          retention-days: 1
+      - name: Resumen
+        if: always()
+        run: |
+          segundos=$(( $(date +%s) - INICIO ))
+          echo "- Duración de compilar: $(( segundos / 60 )) min $(( segundos % 60 )) s" >> "$GITHUB_STEP_SUMMARY"
+
+  # Máquina nueva. Solo firma y verifica: sin npm ci, sin Gradle y sin ejecutar nada del
+  # artefacto (apksigner, zipalign y keytool lo leen como datos). Los secretos existen
+  # únicamente en el paso "Firmar el APK".
+  firmar:
+    needs: [comprobar-keystore, compilar]
+    if: ${{ !cancelled() && needs.compilar.result == 'success' && (needs.comprobar-keystore.result == 'success' || (github.event_name == 'pull_request' && needs.comprobar-keystore.result == 'skipped')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      sha256: ${{ steps.final.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: apk-SIN-FIRMAR-no-publicar
+          path: entrada
+      - name: El APK descargado es el que compiló el job anterior
+        env:
+          ESPERADO: ${{ needs.compilar.outputs.sha256 }}
+        run: |
+          [[ "$ESPERADO" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::El job compilar no entregó un SHA-256 válido."; exit 1; }
+          echo "$ESPERADO  entrada/purareserva-SIN-FIRMAR-no-publicar.apk" | sha256sum -c -
+          mkdir -p salida
+
+      - name: Firmar el APK
+        if: github.event_name != 'pull_request'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: bash .github/scripts/firmar-apk.sh entrada/purareserva-SIN-FIRMAR-no-publicar.apk salida/firmado.apk
+      # En un PR no hay secretos: se ensaya el mismo camino (este job, este script) con un
+      # keystore descartable creado ahora. Ese APK no se sube.
+      - name: Ensayo de firma con un keystore descartable
+        if: github.event_name == 'pull_request'
+        run: |
+          clave="$(openssl rand -hex 16)"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/ensayo.p12" -storetype PKCS12 \
+            -alias ensayo -keyalg RSA -keysize 2048 -validity 1 -dname 'CN=Ensayo' \
+            -storepass "$clave" -keypass "$clave"
+          export ANDROID_KEYSTORE_BASE64="$(base64 -w0 "$RUNNER_TEMP/ensayo.p12")"
+          export ANDROID_KEYSTORE_PASSWORD="$clave" ANDROID_KEY_PASSWORD="$clave" ANDROID_KEY_ALIAS=ensayo
+          # También se ensaya comprobar-keystore.sh, que en un PR no corre como job.
+          bash .github/scripts/comprobar-keystore.sh
+          bash .github/scripts/firmar-apk.sh entrada/purareserva-SIN-FIRMAR-no-publicar.apk salida/firmado.apk
+          rm -f "$RUNNER_TEMP/ensayo.p12"
+      # Red de seguridad: el script ya borra el keystore al salir, esto lo repite pase lo que pase.
+      - name: Borrar el keystore del runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release-keystore.p12" "$RUNNER_TEMP/ensayo.p12" "$RUNNER_TEMP/comprobar-keystore.p12" "$RUNNER_TEMP/alineado.apk"
+
+      - name: Verificar la firma (no es la de depuración)
+        run: bash .github/scripts/verificar-firma.sh salida/firmado.apk
+      - name: Nombre final y SHA-256
+        id: final
+        env:
+          VERSION: ${{ needs.compilar.outputs.version }}
+        run: |
+          mkdir -p publicar
+          cp salida/firmado.apk "publicar/purareserva-v$VERSION.apk"
+          (cd publicar && sha256sum "purareserva-v$VERSION.apk" > "purareserva-v$VERSION.apk.sha256")
+          cat "publicar/purareserva-v$VERSION.apk.sha256"
+          echo "sha256=$(cut -d' ' -f1 "publicar/purareserva-v$VERSION.apk.sha256")" >> "$GITHUB_OUTPUT"
+      - name: Guardar el APK firmado
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk-release
+          path: publicar/
+          if-no-files-found: error
+          retention-days: 7
+
+  # Instala el APK firmado en un emulador y abre Explorar con datos de producción. Solo lectura.
+  # Sin secretos y sin Supabase ni web locales.
+  probar:
+    if: github.event_name != 'pull_request'
+    needs: [compilar, firmar]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      MAESTRO_CLI_NO_ANALYTICS: '1'
+      MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash .github/scripts/cargar-env.sh .github/scripts/versiones.env
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: apk-release
+          path: apk
+      # Contra el SHA-256 que dio el job firmar (output), no contra el .sha256 que viaja en el
+      # mismo artefacto: así un artefacto reemplazado no pasa.
+      - name: El APK descargado es el que firmó el job firmar
+        env:
+          ESPERADO: ${{ needs.firmar.outputs.sha256 }}
+          VERSION: ${{ needs.compilar.outputs.version }}
+        run: |
+          [[ "$ESPERADO" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::El job firmar no entregó un SHA-256 válido."; exit 1; }
+          echo "$ESPERADO  apk/purareserva-v$VERSION.apk" | sha256sum -c -
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - name: Instalar Maestro
+        run: bash .github/scripts/instalar-maestro.sh
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Explorar con datos de producción en el emulador
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          disable-spellchecker: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: bash .github/scripts/e2e-emulador.sh "$(ls apk/purareserva-v*.apk)" .maestro-release/
+      - name: Juntar el diagnóstico
+        if: ${{ !success() || env.REINTENTO == '1' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/diagnostico"
+          if [ -d ~/.maestro/tests ]; then cp -R ~/.maestro/tests "$RUNNER_TEMP/diagnostico/maestro"; fi
+      - name: Guardar el diagnóstico
+        if: ${{ !success() || env.REINTENTO == '1' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: diagnostico-release-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/diagnostico
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # Único job con permiso de escritura. Solo con una etiqueta y solo si la firma y la prueba pasaron.
+  publicar:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [compilar, firmar, probar]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: apk-release
+          path: publicar
+      - name: Publicar el Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.compilar.outputs.version }}
+          ESPERADO: ${{ needs.firmar.outputs.sha256 }}
+        run: |
+          [[ "$ESPERADO" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::El job firmar no entregó un SHA-256 válido."; exit 1; }
+          cd publicar
+          echo "$ESPERADO  purareserva-v$VERSION.apk" | sha256sum -c -
+          huella="$ESPERADO"
+          sha256sum -c "purareserva-v$VERSION.apk.sha256"
+          {
+            echo "APK de Android de PuraReserva $VERSION, firmado con la clave de release."
+            echo
+            echo "SHA-256 del APK: \`$huella\`"
+            echo
+            echo "Modo de prueba de Stripe: no se cobra dinero real."
+          } > notas.md
+          gh release create "$GITHUB_REF_NAME" \
+            "purareserva-v$VERSION.apk" "purareserva-v$VERSION.apk.sha256" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "PuraReserva $VERSION" --notes-file notas.md
