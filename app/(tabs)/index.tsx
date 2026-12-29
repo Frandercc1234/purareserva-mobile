@@ -1,16 +1,9 @@
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import {
-  FlatList,
-  Pressable,
-  RefreshControl,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { FlatList, RefreshControl, Text, TextInput, View } from 'react-native';
 import { Filtros } from '@/components/tour/Filtros';
 import { TourCard } from '@/components/tour/TourCard';
-import { Boton, Cargando, ErrorCarga, Vacio } from '@/components/ui';
+import { Boton, Cargando, Enlace, ErrorCarga, Vacio } from '@/components/ui';
 import { estadoCarga } from '@/hooks/estadoCarga';
 import { useSalidasProximas, useTours } from '@/hooks/useTours';
 import { useInsetSuperior } from '@/hooks/useZonaSegura';
@@ -79,8 +72,8 @@ export default function Explorar() {
   const encabezado = (
     <View className="px-md">
       <View className="min-h-[44px] flex-row items-center justify-end">
-        <Pressable
-          accessibilityRole="link"
+        <Enlace
+          href="/ajustes"
           accessibilityLabel={t('Ajustes.acceso')}
           onPress={() => router.push('/ajustes')}
           testID="boton-ajustes"
@@ -89,7 +82,7 @@ export default function Explorar() {
           <Text className="font-label text-cuerpo text-carbon">
             {t('Ajustes.acceso')}
           </Text>
-        </Pressable>
+        </Enlace>
       </View>
       <Text
         accessibilityRole="header"
@@ -186,6 +179,10 @@ export default function Explorar() {
               tour={item}
               idioma={idioma}
               testID={`tour-${item.slug}`}
+              href={{
+                pathname: '/tour/[negocio]/[tour]',
+                params: { negocio: item.negocios.slug, tour: item.slug },
+              }}
               onPress={() =>
                 router.push({
                   pathname: '/tour/[negocio]/[tour]',

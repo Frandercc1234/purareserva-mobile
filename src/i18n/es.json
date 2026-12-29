@@ -280,7 +280,7 @@
     }
   },
   "Web": {
-    "aviso": "Versión web de demostración: sin notificaciones y con las reservas guardadas en este navegador. Para la experiencia completa usá el APK o Expo Go.",
+    "aviso": "Demo web: sin notificaciones. Las reservas se guardan en este navegador.",
     "masInfo": "Más información"
   }
 }

@@ -280,7 +280,7 @@
     }
   },
   "Web": {
-    "aviso": "Web demo version: no notifications, and your bookings are saved in this browser. For the full experience, use the APK or Expo Go.",
+    "aviso": "Web demo: no notifications. Bookings are saved in this browser.",
     "masInfo": "Learn more"
   }
 }

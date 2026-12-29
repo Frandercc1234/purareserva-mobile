@@ -1,4 +1,6 @@
-import { Image, Pressable, Text, View } from 'react-native';
+import type { Href } from 'expo-router';
+import { Image, Text, View } from 'react-native';
+import { Enlace } from '@/components/ui/Enlace';
 import { useTextoGrande } from '@/hooks/useZonaSegura';
 import { formatearUSD } from '@/lib/dinero';
 import { formatearDuracion } from '@/lib/fechas';
@@ -10,6 +12,8 @@ import { OCULTO_AL_LECTOR } from '@/lib/ocultarAlLector';
 type Props = {
   tour: TourLista;
   idioma: Idioma;
+  /** A dónde lleva: en la web es el href del enlace. */
+  href: Href | string;
   onPress: () => void;
   testID?: string;
 };
@@ -28,7 +32,7 @@ export function etiquetaTour(tour: TourLista, idioma: Idioma): string {
   ].join(', ');
 }
 
-export function TourCard({ tour, idioma, onPress, testID }: Props) {
+export function TourCard({ tour, idioma, href, onPress, testID }: Props) {
   const apilado = useTextoGrande();
   const nombre = idioma === 'en' ? tour.nombre_en : tour.nombre_es;
   const precio = formatearUSD(tour.precio_cents, idioma);
@@ -36,8 +40,8 @@ export function TourCard({ tour, idioma, onPress, testID }: Props) {
   const porPersona = t('Comun.porPersona', {}, idioma);
 
   return (
-    <Pressable
-      accessibilityRole="link"
+    <Enlace
+      href={href}
       accessibilityLabel={etiquetaTour(tour, idioma)}
       onPress={onPress}
       style={linea}
@@ -81,6 +85,6 @@ export function TourCard({ tour, idioma, onPress, testID }: Props) {
           </Text>
         )}
       </View>
-    </Pressable>
+    </Enlace>
   );
 }

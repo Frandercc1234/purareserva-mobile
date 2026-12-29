@@ -14,6 +14,7 @@ import { SalidaPicker } from '@/components/tour/SalidaPicker';
 import {
   Aviso,
   Cargando,
+  Enlace,
   ErrorCarga,
   FilaVolver,
   NoEncontrado,
@@ -156,8 +157,11 @@ function ContenidoTour() {
           >
             {nombre}
           </Text>
-          <Pressable
-            accessibilityRole="link"
+          <Enlace
+            href={{
+              pathname: '/negocio/[negocio]',
+              params: { negocio: negocio.slug },
+            }}
             accessibilityLabel={negocio.nombre}
             onPress={() =>
               router.push({
@@ -170,7 +174,7 @@ function ContenidoTour() {
             <Text className="font-label text-etiqueta text-hueso-suave underline">
               {negocio.nombre}
             </Text>
-          </Pressable>
+          </Enlace>
           {descripcion ? (
             <Text className="font-body text-cuerpo text-hueso">
               {descripcion}

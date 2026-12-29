@@ -25,6 +25,10 @@ describe('versión web: app.config.ts y vercel.json', () => {
     buildCommand: string;
     outputDirectory: string;
     rewrites: { source: string; destination: string }[];
+    headers: {
+      source: string;
+      headers: { key: string; value: string }[];
+    }[];
   };
 
   it('exporta una sola página con Metro', () => {
@@ -55,6 +59,25 @@ describe('versión web: app.config.ts y vercel.json', () => {
       '/assets/node_modules/x/y.ttf',
     ])
       expect(regla.test(ruta)).toBe(false);
+  });
+
+  it('manda las cabeceras de seguridad en todas las rutas', () => {
+    expect(vercel.headers).toEqual([
+      {
+        source: '/(.*)',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          {
+            key: 'Referrer-Policy',
+            value: 'strict-origin-when-cross-origin',
+          },
+          {
+            key: 'Content-Security-Policy',
+            value: "frame-ancestors 'none'",
+          },
+        ],
+      },
+    ]);
   });
 
   it('no trae ninguna clave ni dirección de producción', () => {

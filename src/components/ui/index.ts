@@ -1,4 +1,5 @@
 export { Aviso } from './Aviso';
+export { Enlace } from './Enlace';
 export { AvisoWeb } from './AvisoWeb';
 export { Badge } from './Badge';
 export { Boton } from './Boton';

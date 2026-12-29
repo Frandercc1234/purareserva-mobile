@@ -5,6 +5,10 @@
 
 App móvil de PuraReserva (Expo y React Native) sobre el backend de Supabase y la web [purareserva](https://github.com/Frandercc1234/purareserva). En construcción: el README completo se escribe en el paso 19 del plano (`CLAUDE.md`).
 
+## Versión web
+
+La versión web es una demostración: no tiene notificaciones y las reservas se guardan en el navegador en el que se hicieron. Para la experiencia completa (recordatorios de la salida, reservas guardadas en el teléfono con almacenamiento seguro) abrí la app con Expo Go en tu teléfono, o instalá el APK de Android cuando esté publicado en GitHub Releases (paso 18 del plano).
+
 ## Desarrollo
 
 ```

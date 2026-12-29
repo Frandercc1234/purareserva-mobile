@@ -120,6 +120,10 @@ export default function PantallaNegocio() {
                   }}
                   idioma={idioma}
                   testID={`tour-${tour.slug}`}
+                  href={{
+                    pathname: '/tour/[negocio]/[tour]',
+                    params: { negocio: negocio.slug, tour: tour.slug },
+                  }}
                   onPress={() =>
                     router.push({
                       pathname: '/tour/[negocio]/[tour]',

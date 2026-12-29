@@ -6,7 +6,9 @@ jest.useFakeTimers();
 
 describe('TourCard', () => {
   it('se lee como una sola unidad: tour, negocio, precio y duración', async () => {
-    await render(<TourCard tour={canopy} idioma="es" onPress={() => {}} />);
+    await render(
+      <TourCard tour={canopy} idioma="es" href="/" onPress={() => {}} />,
+    );
 
     expect(
       screen.getByRole('link', {
@@ -16,7 +18,9 @@ describe('TourCard', () => {
   });
 
   it('usa el nombre y el precio en inglés', async () => {
-    await render(<TourCard tour={catamaran} idioma="en" onPress={() => {}} />);
+    await render(
+      <TourCard tour={catamaran} idioma="en" href="/" onPress={() => {}} />,
+    );
 
     expect(
       screen.getByRole('link', {
@@ -26,7 +30,9 @@ describe('TourCard', () => {
   });
 
   it('muestra nombre, negocio, precio y duración', async () => {
-    await render(<TourCard tour={canopy} idioma="es" onPress={() => {}} />);
+    await render(
+      <TourCard tour={canopy} idioma="es" href="/" onPress={() => {}} />,
+    );
 
     expect(screen.getByText('Canopy en el Rincón')).toBeOnTheScreen();
     expect(screen.getByText('Aventuras Rincón')).toBeOnTheScreen();
@@ -37,7 +43,9 @@ describe('TourCard', () => {
   it('llama a onPress al tocarla', async () => {
     const onPress = jest.fn();
     const user = userEvent.setup();
-    await render(<TourCard tour={canopy} idioma="es" onPress={onPress} />);
+    await render(
+      <TourCard tour={canopy} idioma="es" href="/" onPress={onPress} />,
+    );
 
     await user.press(screen.getByRole('link'));
 

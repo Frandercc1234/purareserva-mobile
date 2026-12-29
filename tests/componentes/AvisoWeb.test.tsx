@@ -19,7 +19,7 @@ describe('AvisoWeb', () => {
     await render(<AvisoWeb />);
 
     expect(screen.getByTestId('aviso-web')).toHaveTextContent(
-      /Versión web de demostración: sin notificaciones y con las reservas guardadas en este navegador\. Para la experiencia completa usá el APK o Expo Go\./,
+      /Demo web: sin notificaciones\. Las reservas se guardan en este navegador\./,
     );
     // Un <a> real: se abre con clic y con Enter, sin onPress.
     const enlace = screen.getByRole('link', { name: 'Más información' });
@@ -39,7 +39,7 @@ describe('AvisoWeb', () => {
     await render(<AvisoWeb />);
 
     expect(screen.getByTestId('aviso-web')).toHaveTextContent(
-      /Web demo version: no notifications/,
+      /Web demo: no notifications\. Bookings are saved in this browser\./,
     );
     expect(screen.getByRole('link', { name: 'Learn more' })).toBeOnTheScreen();
   });
