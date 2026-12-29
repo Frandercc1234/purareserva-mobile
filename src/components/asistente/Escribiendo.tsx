@@ -1,5 +1,6 @@
 import { ActivityIndicator, Text, View } from 'react-native';
 import { t } from '@/lib/i18n';
+import { OCULTO_AL_LECTOR } from '@/lib/ocultarAlLector';
 
 /**
  * Indicador "Escribiendo…" del chat (lector de pantalla: barra de progreso ocupada). No es
@@ -16,7 +17,7 @@ export function Escribiendo({ testID }: { testID: string }) {
       testID={testID}
       className="flex-row items-center gap-sm self-start"
     >
-      <ActivityIndicator color="#564A3F" accessibilityElementsHidden />
+      <ActivityIndicator color="#564A3F" {...OCULTO_AL_LECTOR} />
       <Text className="font-body text-etiqueta text-texto-suave">
         {t('Asistente.escribiendo')}
       </Text>

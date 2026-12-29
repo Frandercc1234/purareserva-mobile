@@ -1,11 +1,7 @@
 import { type ComponentRef, type Ref, useEffect, useState } from 'react';
-import {
-  AccessibilityInfo,
-  Text,
-  TextInput,
-  type TextInputProps,
-  View,
-} from 'react-native';
+import { Text, TextInput, type TextInputProps, View } from 'react-native';
+import { anunciar, rolAlertaSiNoSeAnuncia } from '@/lib/anuncios';
+import { OCULTO_AL_LECTOR } from '@/lib/ocultarAlLector';
 
 type Props = Omit<TextInputProps, 'style' | 'className'> & {
   etiqueta: string;
@@ -20,12 +16,6 @@ type Props = Omit<TextInputProps, 'style' | 'className'> & {
   anunciarError?: boolean;
   ref?: Ref<ComponentRef<typeof TextInput>>;
 };
-
-// Ocultar un texto al lector sin sacarlo de la pantalla (iOS y Android).
-const SOLO_VISUAL = {
-  accessibilityElementsHidden: true,
-  importantForAccessibility: 'no-hide-descendants',
-} as const;
 
 export function Campo({
   etiqueta,
@@ -43,8 +33,7 @@ export function Campo({
 
   // Los errores de formulario se anuncian al lector de pantalla.
   useEffect(() => {
-    if (error && anunciarError)
-      AccessibilityInfo.announceForAccessibility(`${etiqueta}: ${error}`);
+    if (error && anunciarError) anunciar(`${etiqueta}: ${error}`);
   }, [error, etiqueta, anunciarError]);
 
   // Color del borde (tokens existentes): error, foco y reposo.
@@ -59,7 +48,10 @@ export function Campo({
   return (
     <View className="gap-1">
       {/* El campo ya se nombra con su etiqueta: el texto visible no se lee dos veces. */}
-      <Text {...SOLO_VISUAL} className="font-label text-etiqueta text-carbon">
+      <Text
+        {...OCULTO_AL_LECTOR}
+        className="font-label text-etiqueta text-carbon"
+      >
         {etiqueta}
       </Text>
       <TextInput
@@ -95,7 +87,7 @@ export function Campo({
       {error ? (
         // El error y la ayuda se leen como texto, justo después del campo: una sola vez.
         <Text
-          accessibilityRole="alert"
+          accessibilityRole={rolAlertaSiNoSeAnuncia()}
           className="font-label text-etiqueta text-error"
         >
           {error}

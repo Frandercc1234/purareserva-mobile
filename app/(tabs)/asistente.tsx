@@ -1,3 +1,4 @@
+import { anunciar } from '@/lib/anuncios';
 import { useChat } from '@ai-sdk/react';
 import { type Href, useFocusEffect, useRouter } from 'expo-router';
 import {
@@ -8,7 +9,6 @@ import {
   useState,
 } from 'react';
 import {
-  AccessibilityInfo,
   AppState,
   KeyboardAvoidingView,
   Linking,
@@ -123,10 +123,10 @@ export default function Asistente() {
     estadoPrevio.current = status;
     const ultimoMensaje = messages[messages.length - 1];
     if (status === 'submitted' && antes !== 'submitted') {
-      AccessibilityInfo.announceForAccessibility(t('Asistente.escribiendo'));
+      anunciar(t('Asistente.escribiendo'));
     } else if (status === 'error' && antes !== 'error') {
       const e = interpretarError(error);
-      AccessibilityInfo.announceForAccessibility(
+      anunciar(
         e?.tipo === 'limite'
           ? `${t('Asistente.limiteTitulo')}. ${t(
               e.whatsapp ? 'Asistente.limite' : 'Asistente.limiteSinOperador',
@@ -140,9 +140,7 @@ export default function Asistente() {
       (antes === 'streaming' || antes === 'submitted')
     ) {
       if (ultimoMensaje?.role !== 'assistant') {
-        AccessibilityInfo.announceForAccessibility(
-          t('Asistente.noPudoTerminar'),
-        );
+        anunciar(t('Asistente.noPudoTerminar'));
         return;
       }
       const bloques = bloquesDelMensaje(ultimoMensaje);
@@ -167,15 +165,13 @@ export default function Asistente() {
         .join(' ')
         .replace(/\*\*/g, '')
         .trim();
-      if (plano) AccessibilityInfo.announceForAccessibility(plano);
+      if (plano) anunciar(plano);
       else if (
         bloques.length === 0 &&
         !reservaEscrita(textoCrudoDelMensaje(ultimoMensaje))
       )
         // (con una reserva escrita anuncia el resultado `RespaldoReserva`)
-        AccessibilityInfo.announceForAccessibility(
-          t('Asistente.noPudoTerminar'),
-        );
+        anunciar(t('Asistente.noPudoTerminar'));
     }
   }, [status, messages, error]);
 
@@ -305,7 +301,9 @@ export default function Asistente() {
 
         {sinRespuesta && !errorChat ? (
           <View className="items-start gap-sm" testID="asistente-sin-respuesta">
-            <Aviso variante="aviso">{t('Asistente.noPudoTerminar')}</Aviso>
+            <Aviso variante="aviso" anunciado>
+              {t('Asistente.noPudoTerminar')}
+            </Aviso>
             <Boton
               titulo={t('Comun.reintentar')}
               variante="secundario"
@@ -320,7 +318,11 @@ export default function Asistente() {
 
         {errorChat?.tipo === 'limite' ? (
           <View className="gap-sm" testID="asistente-limite">
-            <Aviso variante="aviso" titulo={t('Asistente.limiteTitulo')}>
+            <Aviso
+              variante="aviso"
+              anunciado
+              titulo={t('Asistente.limiteTitulo')}
+            >
               {errorChat.whatsapp
                 ? t('Asistente.limite')
                 : t('Asistente.limiteSinOperador')}
@@ -353,7 +355,9 @@ export default function Asistente() {
               className="items-start gap-sm"
               testID="asistente-no-disponible"
             >
-              <Aviso variante="error">{t('Asistente.noDisponible')}</Aviso>
+              <Aviso variante="error" anunciado>
+                {t('Asistente.noDisponible')}
+              </Aviso>
               <Boton
                 titulo={t('Comun.reintentar')}
                 variante="secundario"

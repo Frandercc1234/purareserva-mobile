@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -21,6 +22,7 @@ import {
 } from '@/lib/filtros';
 import { type Idioma, t } from '@/lib/i18n';
 import { capitalizar } from '@/lib/texto';
+import { OCULTO_AL_LECTOR } from '@/lib/ocultarAlLector';
 
 type Campo = 'negocio' | 'fecha' | 'precio' | 'duracion';
 
@@ -188,7 +190,13 @@ function Hoja({
         accessibilityViewIsModal
         keyboardShouldPersistTaps="handled"
         // flexGrow 0: la hoja mide lo que mide su contenido y solo crece hasta el tope.
-        style={{ flexGrow: 0, maxHeight: height - top }}
+        style={[
+          { flexGrow: 0, maxHeight: height - top },
+          // El Modal de la web cuelga de <body>, fuera de la columna: se centra a 480 px.
+          Platform.OS === 'web'
+            ? { width: '100%', maxWidth: 480, alignSelf: 'center' }
+            : null,
+        ]}
         contentContainerStyle={{ paddingBottom: 16 + bottom }}
         className="rounded-t-tarjeta border-t border-borde-control bg-hueso"
         contentContainerClassName="px-md pt-md"
@@ -216,8 +224,7 @@ function Hoja({
               <View key={campo} className="gap-1">
                 {/* El botón de abajo ya dice "<etiqueta>, <valor>": no se lee dos veces. */}
                 <Text
-                  accessibilityElementsHidden
-                  importantForAccessibility="no-hide-descendants"
+                  {...OCULTO_AL_LECTOR}
                   className="font-label text-etiqueta text-carbon"
                 >
                   {etiqueta}
@@ -234,8 +241,7 @@ function Hoja({
                     {valorActual}
                   </Text>
                   <Text
-                    accessibilityElementsHidden
-                    importantForAccessibility="no"
+                    {...OCULTO_AL_LECTOR}
                     className="font-label text-cuerpo text-carbon"
                   >
                     {desplegado ? '▴' : '▾'}

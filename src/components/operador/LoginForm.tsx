@@ -1,6 +1,5 @@
 import { type ComponentRef, useRef, useState } from 'react';
 import {
-  AccessibilityInfo,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -15,6 +14,7 @@ import { useConexion } from '@/hooks/useConexion';
 import { type Idioma, t } from '@/lib/i18n';
 import type { ResultadoLogin } from '@/lib/sesion';
 import { camposDeZod, loginSchema } from '@/lib/validaciones';
+import { anunciar } from '@/lib/anuncios';
 
 type Props = {
   idioma: Idioma;
@@ -26,16 +26,6 @@ type Props = {
 
 type CampoLogin = 'email' | 'password';
 const ORDEN: readonly CampoLogin[] = ['email', 'password'];
-
-function anunciar(mensaje: string) {
-  if (Platform.OS === 'ios') {
-    AccessibilityInfo.announceForAccessibilityWithOptions(mensaje, {
-      queue: true,
-    });
-  } else {
-    AccessibilityInfo.announceForAccessibility(mensaje);
-  }
-}
 
 /**
  * Login del dueño: único formulario del modo operador (el resto es solo lectura). Valida
@@ -84,6 +74,7 @@ export function LoginForm({
           },
           idioma,
         ),
+        { enCola: true },
       );
       return;
     }
@@ -94,7 +85,7 @@ export function LoginForm({
       if (!res.ok) {
         const texto = t(`Operador.login.errores.${res.error}`, {}, idioma);
         setErrorEnvio(texto);
-        anunciar(texto);
+        anunciar(texto, { enCola: true });
       }
     } finally {
       setEnviando(false);
@@ -204,7 +195,7 @@ export function LoginForm({
         </View>
 
         {errorEnvio ? (
-          <Aviso variante="error" testID="login-error">
+          <Aviso variante="error" anunciado testID="login-error">
             {errorEnvio}
           </Aviso>
         ) : null}

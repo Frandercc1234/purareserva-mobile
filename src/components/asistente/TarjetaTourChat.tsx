@@ -3,6 +3,7 @@ import { useTextoGrande } from '@/hooks/useZonaSegura';
 import { t } from '@/lib/i18n';
 import { urlImagen } from '@/lib/imagenes';
 import type { TourParaChat } from '@/lib/asistente';
+import { OCULTO_AL_LECTOR } from '@/lib/ocultarAlLector';
 
 type Props = {
   tour: TourParaChat;
@@ -49,8 +50,7 @@ export function TarjetaTourChat({ tour, onPress, testID }: Props) {
         <Image
           source={{ uri: urlImagen(tour.imagen_url) }}
           accessible={false}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
+          {...OCULTO_AL_LECTOR}
           resizeMode="cover"
           className={`aspect-[4/3] rounded-control bg-borde ${
             apilada ? 'w-full' : 'w-[104px] self-start'

@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { AccessibilityInfo, View } from 'react-native';
+import { View } from 'react-native';
 import type { UIMessage } from 'ai';
 import { BotonReservaChat } from '@/components/asistente/BotonReservaChat';
 import { Escribiendo } from '@/components/asistente/Escribiendo';
@@ -15,6 +15,7 @@ import {
 import { formatearFechaHora } from '@/lib/fechas';
 import { t, useIdioma } from '@/lib/i18n';
 import { reservaEscrita } from '@/lib/reservaEscrita';
+import { anunciar } from '@/lib/anuncios';
 
 /**
  * Respaldo de reserva escrita: el modelo puso la reserva como JSON en el texto en vez de
@@ -77,23 +78,24 @@ export function RespaldoReserva({ mensaje, terminado }: Props) {
   useEffect(() => {
     if (anunciado.current || !resuelta) return;
     anunciado.current = true;
-    if (resumen) AccessibilityInfo.announceForAccessibility(resumen);
+    if (resumen) anunciar(resumen);
     else if (bloquesDelMensaje(mensaje).length === 0)
-      AccessibilityInfo.announceForAccessibility(t('Asistente.noPudoTerminar'));
+      anunciar(t('Asistente.noPudoTerminar'));
   }, [resuelta, resumen, mensaje]);
 
   // El fallo de la consulta también se anuncia (sin marcar `anunciado`: si el reintento
   // funciona, después se anuncia el resumen).
   useEffect(() => {
-    if (fallo)
-      AccessibilityInfo.announceForAccessibility(t('Asistente.noDisponible'));
+    if (fallo) anunciar(t('Asistente.noDisponible'));
   }, [fallo]);
 
   if (consultando) return <Escribiendo testID="asistente-consultando" />;
   if (fallo)
     return (
       <View className="items-start gap-sm" testID="asistente-respaldo-error">
-        <Aviso variante="error">{t('Asistente.noDisponible')}</Aviso>
+        <Aviso variante="error" anunciado>
+          {t('Asistente.noDisponible')}
+        </Aviso>
         <Boton
           titulo={t('Comun.reintentar')}
           variante="secundario"

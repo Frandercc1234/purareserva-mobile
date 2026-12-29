@@ -5,6 +5,7 @@ import { formatearDuracion } from '@/lib/fechas';
 import { type Idioma, t } from '@/lib/i18n';
 import { urlImagen } from '@/lib/imagenes';
 import type { TourLista } from '@/types/tour';
+import { OCULTO_AL_LECTOR } from '@/lib/ocultarAlLector';
 
 type Props = {
   tour: TourLista;
@@ -46,8 +47,7 @@ export function TourCard({ tour, idioma, onPress, testID }: Props) {
       <Image
         source={{ uri: urlImagen(tour.imagen_url) }}
         accessible={false}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
+        {...OCULTO_AL_LECTOR}
         resizeMode="cover"
         className="aspect-[4/3] w-full bg-borde"
       />

@@ -16,6 +16,7 @@ import { useInsetSuperior } from '@/hooks/useZonaSegura';
 import { t, useIdioma } from '@/lib/i18n';
 import { urlImagen } from '@/lib/imagenes';
 import { enlaceWhatsApp } from '@/lib/texto';
+import { OCULTO_AL_LECTOR } from '@/lib/ocultarAlLector';
 
 export default function PantallaNegocio() {
   const { negocio: slug } = useLocalSearchParams<{ negocio: string }>();
@@ -66,8 +67,7 @@ export default function PantallaNegocio() {
         <Image
           source={{ uri: portada }}
           accessible={false}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
+          {...OCULTO_AL_LECTOR}
           resizeMode="cover"
           className="aspect-[4/3] w-full bg-borde"
         />

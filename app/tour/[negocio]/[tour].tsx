@@ -27,6 +27,7 @@ import { formatearDuracion } from '@/lib/fechas';
 import { t, useIdioma } from '@/lib/i18n';
 import { urlImagen } from '@/lib/imagenes';
 import { enlaceWhatsApp } from '@/lib/texto';
+import { OCULTO_AL_LECTOR } from '@/lib/ocultarAlLector';
 
 // Avisos que puede traer la ruta al volver de reservar (?aviso=SIN_CUPO, ...).
 const AVISOS_RESERVA = new Set([
@@ -142,8 +143,7 @@ function ContenidoTour() {
         <Image
           source={{ uri: urlImagen(tour.imagen_url) }}
           accessible={false}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
+          {...OCULTO_AL_LECTOR}
           resizeMode="cover"
           className="aspect-[4/3] w-full bg-borde"
         />

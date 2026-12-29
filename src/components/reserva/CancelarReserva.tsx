@@ -9,7 +9,7 @@
 // - El token solo se usa para la llamada: nunca se muestra ni se registra.
 import { useRef, useState } from 'react';
 import { onlineManager } from '@tanstack/react-query';
-import { AccessibilityInfo, Alert, Platform, Text, View } from 'react-native';
+import { Alert, Platform, Text, View } from 'react-native';
 import { Aviso, type VarianteAviso } from '@/components/ui/Aviso';
 import { Boton } from '@/components/ui/Boton';
 import { ApiError, cancelarReserva, type CodigoApi } from '@/lib/api';
@@ -17,6 +17,7 @@ import { formatearUSD } from '@/lib/dinero';
 import { type Idioma, t } from '@/lib/i18n';
 import type { ReservaGuardada } from '@/lib/misReservas';
 import { alCancelarReserva } from '@/lib/notificaciones';
+import { anunciar } from '@/lib/anuncios';
 
 type Props = {
   token: string;
@@ -88,7 +89,7 @@ export function CancelarReserva({
 
   const mostrar = (r: Resultado) => {
     setResultado(r);
-    AccessibilityInfo.announceForAccessibility(r.texto);
+    anunciar(r.texto);
   };
 
   const ejecutar = async () => {
@@ -188,7 +189,11 @@ export function CancelarReserva({
   return (
     <View className="gap-sm" testID="cancelar-reserva">
       {resultado ? (
-        <Aviso variante={resultado.variante} testID="resultado-cancelar">
+        <Aviso
+          variante={resultado.variante}
+          anunciado
+          testID="resultado-cancelar"
+        >
           {resultado.texto}
         </Aviso>
       ) : null}

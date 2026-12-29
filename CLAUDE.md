@@ -429,7 +429,7 @@ En la versión web, `_layout.tsx` muestra un `Aviso` fijo arriba: "Versión web 
 **Accesibilidad.**
 - **Texto dinámico:** `allowFontScaling` activo en todo. Los títulos display tienen `maxFontSizeMultiplier={1.5}` y las etiquetas de las pestañas 1.2; el resto sin límite. Con el tamaño de texto más grande, nada se corta: los textos pasan a varias líneas y las filas crecen.
 - **Objetivos táctiles:** mínimo 44 x 44 (`hitSlop` donde el elemento visible es menor).
-- **Lector de pantalla:** cada elemento con `accessibilityRole` y `accessibilityLabel` en el idioma actual. `TourCard` se lee como una sola unidad: "<tour>, <negocio>, <precio>, <duración>". Los estados (`Badge`) se leen con texto, no solo con color. Los errores de formulario se anuncian con `AccessibilityInfo.announceForAccessibility` y llevan el foco al primer campo con error.
+- **Lector de pantalla:** cada elemento con `accessibilityRole` y `accessibilityLabel` en el idioma actual. `TourCard` se lee como una sola unidad: "<tour>, <negocio>, <precio>, <duración>". Los estados (`Badge`) se leen con texto, no solo con color. Los errores de formulario se anuncian con `anunciar` (`src/lib/anuncios.ts`) y llevan el foco al primer campo con error. En iOS y Android `anunciar` llama a `AccessibilityInfo.announceForAccessibility`; en la web esa función no hace nada (react-native-web la deja vacía), así que `anunciar` escribe en una región `aria-live` (`RegionAnuncios`, montada una vez en `app/_layout.tsx`). Los textos que ya se anuncian no llevan además `accessibilityRole="alert"` en la web (`rolAlertaSiNoSeAnuncia`), o el lector los diría dos veces.
 - **Contraste:** los pares de DESIGN.md ya calculados. No se agrega ningún color nuevo.
 - **Movimiento:** solo opacidad y transformaciones, 150 a 320 ms. Con "Reducir movimiento" activo no hay animaciones de entrada (`AccessibilityInfo.isReduceMotionEnabled`).
 
@@ -720,7 +720,9 @@ npx skills find stripe checkout
 - `Platform.OS === 'web'`: sin notificaciones, `almacen.ts` en localStorage, Checkout en pestaña nueva y aviso fijo (sección 9).
 - Accesibilidad en la web (estado al 28-dic):
   - `findNodeHandle` ya no está pendiente: `ReservaForm` no lo llama ni mueve el foco del lector cuando `Platform.OS === 'web'` (en react-native-web `findNodeHandle` lanza un error). Tiene prueba en `tests/componentes/ReservaForm.test.tsx`. En iOS y Android queda igual.
-  - Sigue pendiente `aria-hidden`: react-native-web no entiende `accessibilityElementsHidden` ni `importantForAccessibility`, así que donde se oculta algo al lector hay que sumar `aria-hidden`. Ya lo tiene `OcupacionBar` (`soloVisual`); falta, entre otros, en `TourCard`, `Campo`, `Boton`, `Filtros`, `Escribiendo`, `TarjetaTourChat` y las pantallas de negocio y de tour.
+  - `aria-hidden` ya no está pendiente: react-native-web no entiende `accessibilityElementsHidden` ni `importantForAccessibility`, así que lo que se oculta al lector lleva las tres propiedades a la vez, con `{...OCULTO_AL_LECTOR}` (`src/lib/ocultarAlLector.ts`) o `ocultoAlLectorSi(condicion)`. Se aplica en `TourCard`, `Campo`, `Boton`, `Filtros`, `Escribiendo`, `TarjetaTourChat`, `OcupacionBar` y las pantallas de negocio y de tour.
+  - `announceForAccessibility` no hace nada en react-native-web: se resuelve con la región `aria-live` de `RegionAnuncios` y el módulo `anunciar`. Cubre los errores del formulario, los avisos de pago y "Reserva confirmada".
+  - El aviso fijo de versión web (`AvisoWeb`, con enlace al README) y la columna centrada de 480 px máximo están en `app/_layout.tsx`. `vercel.json` reescribe las rutas de la app a `/index.html` y deja pasar `/_expo/` y `/assets/`.
 - Nuevo proyecto en Vercel (plan Hobby gratis), `purareserva-movil`, conectado al repo, con las variables `EXPO_PUBLIC_*` de producción.
 - Agregar el dominio asignado a `MOVIL_ORIGENES` en el proyecto web de Vercel y redesplegar la web.
 - **Verificación:**

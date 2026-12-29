@@ -21,6 +21,7 @@ import {
 } from '@/hooks/usePagoReserva';
 import type { SalidaReserva } from '@/hooks/useSalida';
 import { useReducirMovimiento } from '@/hooks/useReducirMovimiento';
+import { anunciar, rolAlertaSiNoSeAnuncia } from '@/lib/anuncios';
 import { formatearUSD } from '@/lib/dinero';
 import { type Idioma, t } from '@/lib/i18n';
 import { camposDeZod, reservaSchema } from '@/lib/validaciones';
@@ -64,22 +65,11 @@ const AVISOS: Partial<
   pagoInvalido: { clave: 'Reserva.pagoInvalido', variante: 'error' },
 };
 
-/**
- * Un solo mecanismo para todo lo que se anuncia en este formulario: `announceForAccessibility`
- * (en iOS, en cola para no cortar el foco). Los errores de campo se anuncian juntos en un solo
- * mensaje (los `Campo` van con `anunciarError={false}`) y los avisos de la barra de pago
- * (error definitivo, límite, etc.) se anuncian una vez cuando aparecen. El rol `alert` solo
- * no alcanza: en iOS no anuncia nada.
- */
-function anunciar(mensaje: string) {
-  if (Platform.OS === 'ios') {
-    AccessibilityInfo.announceForAccessibilityWithOptions(mensaje, {
-      queue: true,
-    });
-  } else {
-    AccessibilityInfo.announceForAccessibility(mensaje);
-  }
-}
+// Un solo mecanismo para todo lo que se anuncia en este formulario: `anunciar` (en iOS, en
+// cola para no cortar el foco; en la web, la región aria-live). Los errores de campo se
+// anuncian juntos en un solo mensaje (los `Campo` van con `anunciarError={false}`) y los
+// avisos de la barra de pago (error definitivo, límite, etc.) y "Reserva confirmada" se
+// anuncian una vez cuando aparecen. El rol `alert` solo no alcanza: en iOS no anuncia nada.
 
 export function ReservaForm({
   salida,
@@ -154,7 +144,7 @@ export function ReservaForm({
     const lista = conError
       .map((c) => t(`Reserva.camposLista.${c}`, {}, idioma))
       .join(', ');
-    anunciar(t('Reserva.revisar', { campos: lista }, idioma));
+    anunciar(t('Reserva.revisar', { campos: lista }, idioma), { enCola: true });
     return true;
   };
 
@@ -224,7 +214,7 @@ export function ReservaForm({
         ? aviso.texto
         : null;
   useEffect(() => {
-    if (textoAnunciado) anunciar(textoAnunciado);
+    if (textoAnunciado) anunciar(textoAnunciado, { enCola: true });
   }, [textoAnunciado]);
 
   if (fase === 'confirmada') {
@@ -468,7 +458,7 @@ export function ReservaForm({
             </View>
             {errores.personas ? (
               <Text
-                accessibilityRole="alert"
+                accessibilityRole={rolAlertaSiNoSeAnuncia()}
                 className="font-label text-etiqueta text-error"
               >
                 {errores.personas}
@@ -537,7 +527,7 @@ export function ReservaForm({
         testID="barra-pago"
       >
         {aviso ? (
-          <Aviso variante={aviso.variante} testID="aviso-pago">
+          <Aviso variante={aviso.variante} anunciado testID="aviso-pago">
             {aviso.texto}
           </Aviso>
         ) : null}

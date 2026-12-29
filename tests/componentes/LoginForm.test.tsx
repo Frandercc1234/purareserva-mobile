@@ -6,6 +6,7 @@ import {
 } from '@testing-library/react-native';
 import { AccessibilityInfo, Platform } from 'react-native';
 import { LoginForm } from '@/components/operador/LoginForm';
+import { textoAnunciadoWeb } from '@/lib/anuncios';
 import type { ResultadoLogin } from '@/lib/sesion';
 
 let mockConectado = true;
@@ -87,6 +88,26 @@ describe('LoginForm', () => {
     await waitFor(() =>
       expect(iniciar).toHaveBeenCalledWith('dueno1@test.com', 'Prueba123!'),
     );
+  });
+
+  it('en la web el error de credenciales se anuncia por la región aria-live y no lleva además role=alert', async () => {
+    Platform.OS = 'web';
+    await mostrar(
+      jest.fn(async () => ({ ok: false, error: 'CREDENCIALES' as const })),
+    );
+    await fireEvent.changeText(
+      screen.getByLabelText('Correo electrónico'),
+      'dueno1@test.com',
+    );
+    await fireEvent.changeText(screen.getByLabelText('Contraseña'), 'mala');
+    await fireEvent.press(screen.getByRole('button', ENTRAR));
+
+    expect(
+      await screen.findByText('Email o contraseña incorrectos'),
+    ).toBeOnTheScreen();
+    expect(textoAnunciadoWeb().trim()).toBe('Email o contraseña incorrectos');
+    expect(screen.queryAllByRole('alert')).toHaveLength(0);
+    expect(anunciar).not.toHaveBeenCalled();
   });
 
   it('credenciales inválidas muestran "Email o contraseña incorrectos" y se anuncia', async () => {

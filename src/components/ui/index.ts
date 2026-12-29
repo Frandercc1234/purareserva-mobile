@@ -1,4 +1,5 @@
 export { Aviso } from './Aviso';
+export { AvisoWeb } from './AvisoWeb';
 export { Badge } from './Badge';
 export { Boton } from './Boton';
 export { Campo } from './Campo';
@@ -7,5 +8,6 @@ export { ErrorCarga } from './ErrorCarga';
 export { Tarjeta } from './Tarjeta';
 export { Vacio } from './Vacio';
 export { BannerSinConexion } from './BannerSinConexion';
+export { RegionAnuncios } from './RegionAnuncios';
 export { NoEncontrado } from './NoEncontrado';
 export { FilaVolver } from './FilaVolver';

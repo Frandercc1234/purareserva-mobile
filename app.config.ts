@@ -27,6 +27,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     },
   },
   web: {
+    // Una sola página (SPA): Vercel reescribe todas las rutas a /index.html (vercel.json).
+    output: 'single',
+    bundler: 'metro',
     favicon: './assets/images/favicon.png',
   },
   plugins: [
