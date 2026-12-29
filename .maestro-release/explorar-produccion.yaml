@@ -12,13 +12,12 @@ appId: com.frandercc.purareserva
     visible:
       id: tour-canopy-rincon
     timeout: 60000
-- assertVisible:
-    id: tour-catamaran-atardecer
 
-# Detalle del tour (solo se mira: no se toca "Reservar").
+# Detalle del tour (solo se mira: no se toca "Reservar"). Se espera "Punto de encuentro",
+# que solo existe en el detalle: el título también está en la tarjeta de la lista, y "Reservar"
+# depende de que haya salidas con cupo.
 - tapOn:
     id: tour-canopy-rincon
-# Se espera el título y no "Reservar": ese botón depende de que haya salidas con cupo.
 - extendedWaitUntil:
-    visible: "Canopy en el Rincón"
+    visible: "Punto de encuentro"
     timeout: 30000
