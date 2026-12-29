@@ -137,8 +137,12 @@ export function ReservaForm({
     irA(primero);
     if (primero === 'personas') {
       // El foco del lector va al valor ("2 personas"): es el elemento accesible del grupo.
-      const nodo = findNodeHandle(valorPersonas.current);
-      if (nodo) AccessibilityInfo.setAccessibilityFocus(nodo);
+      // En la web no hay identificador de nodo nativo: findNodeHandle de react-native-web
+      // lanza un error, así que no se llama. En iOS y Android queda igual.
+      if (Platform.OS !== 'web') {
+        const nodo = findNodeHandle(valorPersonas.current);
+        if (nodo) AccessibilityInfo.setAccessibilityFocus(nodo);
+      }
     } else {
       const entradas = {
         nombre: nombreRef,
