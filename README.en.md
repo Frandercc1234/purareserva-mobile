@@ -6,12 +6,12 @@ A mobile app (Expo and React Native, iPhone and Android) to browse tours in Guan
 
 **This is a personal portfolio project.** Payments run in Stripe **test mode** only: no real money is charged. The tours and operators in the demo are sample data.
 
-| | |
-|---|---|
-| Web demo | https://purareserva-movil.vercel.app |
-| Android APK | _Pending: it will be published on GitHub Releases with the first release tag._ |
-| Video (60–90 s) | _Pending._ |
-| Backend and web | https://github.com/Frandercc1234/purareserva |
+|                 |                                                                                |
+| --------------- | ------------------------------------------------------------------------------ |
+| Web demo        | https://purareserva-movil.vercel.app                                           |
+| Android APK     | _Pending: it will be published on GitHub Releases with the first release tag._ |
+| Video (60–90 s) | _Pending._                                                                     |
+| Backend and web | https://github.com/Frandercc1234/purareserva                                   |
 
 <p>
   <img src="design/capturas/app/01-explorar.png" alt="Explore: tour list with search and filters" width="220">
