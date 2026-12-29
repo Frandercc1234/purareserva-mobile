@@ -19,6 +19,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: 'com.frandercc.purareserva',
+    // Sube 1 con cada APK que se publica (ver "Versiones del APK" en CLAUDE.md).
+    versionCode: 1,
     adaptiveIcon: {
       backgroundColor: '#1B1410',
       foregroundImage: './assets/images/android-icon-foreground.png',
