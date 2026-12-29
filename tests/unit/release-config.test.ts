@@ -72,14 +72,21 @@ describe('release.yml: reglas de seguridad', () => {
     expect(yml.match(/^permissions:\n {2}contents: read/m)).not.toBeNull();
   });
 
-  it('los secretos ANDROID_* solo se leen en el paso que firma', () => {
+  it('los secretos ANDROID_* solo se leen al comprobar el keystore (antes de npm ci) y al firmar', () => {
     const usos = yml.match(/secrets\.ANDROID_[A-Z_]+/g) ?? [];
-    expect(usos).toHaveLength(4);
-    const paso = yml.slice(
+    expect(usos).toHaveLength(8);
+    const comprobar = yml.slice(
+      yml.indexOf('- name: Comprobar el keystore y sus secretos'),
+      yml.indexOf('- uses: actions/setup-node'),
+    );
+    const firmar = yml.slice(
       yml.indexOf('- name: Firmar el APK'),
       yml.indexOf('# Red de seguridad'),
     );
-    for (const uso of usos) expect(paso).toContain(uso);
+    expect(comprobar.match(/secrets\.ANDROID_/g)).toHaveLength(4);
+    expect(firmar.match(/secrets\.ANDROID_/g)).toHaveLength(4);
+    // La comprobación va antes de instalar dependencias.
+    expect(yml.indexOf('Comprobar el keystore')).toBeLessThan(yml.indexOf('- run: npm ci'));
   });
 
   it('no usa cachés ni actualiza nada con `latest`', () => {

@@ -43,6 +43,16 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # Primero de todo y antes de `npm ci`: si el keystore o sus datos están mal, falla en
+      # segundos y sin haber ejecutado código de terceros con los secretos a la vista.
+      - name: Comprobar el keystore y sus secretos
+        if: github.event_name != 'pull_request'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: bash .github/scripts/comprobar-keystore.sh
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
@@ -81,7 +91,7 @@ jobs:
       # Red de seguridad: el script ya borra el keystore al salir, esto lo repite pase lo que pase.
       - name: Borrar el keystore del runner
         if: always()
-        run: rm -f "$RUNNER_TEMP/release-keystore.p12" "$RUNNER_TEMP/alineado.apk"
+        run: rm -f "$RUNNER_TEMP/release-keystore.p12" "$RUNNER_TEMP/comprobar-keystore.p12" "$RUNNER_TEMP/alineado.apk"
 
       # En un PR no hay secretos: se ensaya la firma con un keystore descartable, creado ahora,
       # para probar los mismos scripts. Ese APK no se sube.
