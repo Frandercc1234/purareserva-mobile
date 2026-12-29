@@ -8,8 +8,18 @@ diagnostico="$RUNNER_TEMP/diagnostico"
 mkdir -p "$diagnostico"
 
 preparar_emulador() {
+  # Búfer grande: con el de por defecto el logcat pierde el arranque y no se ve qué pasó.
+  adb logcat -G 16M || true
   adb shell wm dismiss-keyguard
   adb shell svc power stayon true
+  # Un ANR de otro proceso del sistema (el launcher, que sigue cargando justo después del
+  # arranque) pone un diálogo encima de la app y tapa sus elementos aunque estén ahí. Pasó en
+  # la corrida con caché: la captura mostraba Explorar completo bajo "Pixel Launcher isn't
+  # responding". El ajuste evita los diálogos nuevos; el force-stop cierra el que haya quedado
+  # del arranque (el sistema vuelve a abrir el launcher solo). Si la app falla de verdad, deja
+  # de existir y las aserciones siguen fallando.
+  adb shell settings put global hide_error_dialogs 1
+  adb shell am force-stop com.google.android.apps.nexuslauncher
   # Sin la bienvenida de Chrome, que taparía Stripe Checkout.
   adb shell 'echo "_ --disable-fre --no-first-run --no-default-browser-check" > /data/local/tmp/chrome-command-line'
   adb shell am set-debug-app --persistent com.android.chrome
