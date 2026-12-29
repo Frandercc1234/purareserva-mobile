@@ -136,7 +136,7 @@ purareserva-mobile/
 │   ├── i18n/                     es.json y en.json
 │   └── types/database.ts         copiado de la web, sin cambios
 ├── assets/                       ícono, splash e imagen de respaldo
-├── .claude/skills/               skills instaladas en el paso 0
+├── .claude/skills/               skills instaladas en el paso 0 (no se versionan: ver skills-lock.json)
 ├── design/
 │   ├── skills.md                 skills por paso y resultado de find-skills
 │   ├── tokens.md                 tokens de DESIGN.md traducidos a móvil

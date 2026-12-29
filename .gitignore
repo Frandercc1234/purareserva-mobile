@@ -55,3 +55,7 @@ test-results/
 # (texto al 200 % y página completa); ver design/maqueta/README.md
 design/capturas/maqueta/*-200.png
 design/capturas/maqueta/*-completa.png
+
+# skills de terceros instaladas en el paso 0 (siguen en el disco; el origen y las versiones
+# están en skills-lock.json y design/skills.md)
+/.claude/skills/
