@@ -63,32 +63,116 @@ describe('APK de release: configuración', () => {
 });
 
 describe('release.yml: reglas de seguridad', () => {
-  const yml = leer('.github/workflows/release.yml');
+  const yml = leer('.github/workflows/release.yml').replace(/\r\n/g, '\n');
+
+  // Texto de cada job: desde "  nombre:" (dos espacios) hasta el siguiente job.
+  const jobs: Record<string, string> = {};
+  const cuerpo = yml.slice(yml.indexOf('\njobs:\n'));
+  for (const m of cuerpo.matchAll(
+    /^ {2}([a-z-]+):\n([\s\S]*?)(?=^ {2}[a-z-]+:\n|(?![\s\S]))/gm,
+  )) {
+    jobs[m[1]] = m[2];
+  }
+
+  const sinComentarios = (t: string) =>
+    t
+      .split('\n')
+      .filter((l) => !l.trim().startsWith('#'))
+      .join('\n');
+
+  it('la cadena de jobs es comprobar-keystore, compilar, firmar, probar y publicar', () => {
+    expect(Object.keys(jobs)).toEqual([
+      'comprobar-keystore',
+      'compilar',
+      'firmar',
+      'probar',
+      'publicar',
+    ]);
+    expect(jobs.compilar).toMatch(/needs: comprobar-keystore/);
+    expect(jobs.firmar).toMatch(/needs: \[comprobar-keystore, compilar\]/);
+    expect(jobs.probar).toMatch(/needs: \[compilar, firmar\]/);
+    expect(jobs.publicar).toMatch(/needs: \[compilar, firmar, probar\]/);
+  });
 
   it('contents: write solo en el job que publica', () => {
     expect(yml.match(/contents: write/g)).toHaveLength(1);
-    const publicar = yml.slice(yml.indexOf('  publicar:'));
-    expect(publicar).toContain('contents: write');
+    expect(jobs.publicar).toContain('contents: write');
     expect(yml.match(/^permissions:\n {2}contents: read/m)).not.toBeNull();
   });
 
-  it('los secretos ANDROID_* solo se leen al comprobar el keystore (antes de npm ci) y al firmar', () => {
-    const usos = yml.match(/secrets\.ANDROID_[A-Z_]+/g) ?? [];
-    expect(usos).toHaveLength(8);
-    const comprobar = yml.slice(
-      yml.indexOf('- name: Comprobar el keystore y sus secretos'),
-      yml.indexOf('- uses: actions/setup-node'),
+  it('compilar no tiene ningún secreto, ni propio ni heredado del env global', () => {
+    const cabecera = sinComentarios(yml.slice(0, yml.indexOf('\njobs:\n')));
+    expect(cabecera).not.toMatch(/\bsecrets\b|ANDROID_|github\.token/);
+    expect(sinComentarios(jobs.compilar)).not.toMatch(
+      /\bsecrets\b|ANDROID_|github\.token/,
     );
-    const firmar = yml.slice(
-      yml.indexOf('- name: Firmar el APK'),
-      yml.indexOf('# Red de seguridad'),
+    // En todo el archivo, `secrets` solo como secrets.ANDROID_* (4 + 4) y nada más.
+    expect(sinComentarios(yml).match(/\bsecrets\b/g)).toHaveLength(8);
+  });
+
+  it('los secretos ANDROID_* solo están en comprobar-keystore y en el paso que firma', () => {
+    const permitidos = ['comprobar-keystore', 'firmar'];
+    for (const [nombre, texto] of Object.entries(jobs)) {
+      const usos = texto.match(/secrets\.ANDROID_[A-Z_]+/g) ?? [];
+      expect(usos).toHaveLength(permitidos.includes(nombre) ? 4 : 0);
+    }
+    const paso = jobs.firmar.slice(
+      jobs.firmar.indexOf('- name: Firmar el APK'),
+      jobs.firmar.indexOf('# En un PR no hay secretos'),
     );
-    expect(comprobar.match(/secrets\.ANDROID_/g)).toHaveLength(4);
-    expect(firmar.match(/secrets\.ANDROID_/g)).toHaveLength(4);
-    // La comprobación va antes de instalar dependencias.
-    expect(yml.indexOf('Comprobar el keystore')).toBeLessThan(
-      yml.indexOf('- run: npm ci'),
+    expect(paso.match(/secrets\.ANDROID_/g)).toHaveLength(4);
+  });
+
+  it('comprobar-keystore y firmar no instalan ni compilan nada', () => {
+    for (const nombre of ['comprobar-keystore', 'firmar']) {
+      expect(sinComentarios(jobs[nombre])).not.toMatch(
+        /npm |npx |gradlew|setup-node|setup-java|expo /,
+      );
+    }
+  });
+
+  it('firmar comprueba el SHA-256 del artefacto sin firmar antes de firmar', () => {
+    const j = jobs.firmar;
+    expect(j.indexOf('sha256sum -c')).toBeGreaterThan(-1);
+    expect(j.indexOf('sha256sum -c')).toBeLessThan(j.indexOf('Firmar el APK'));
+    expect(j).toContain('needs.compilar.outputs.sha256');
+    expect(jobs.compilar).toContain('sha256: ${{ steps.sha.outputs.sha256 }}');
+  });
+
+  it('probar y publicar comparan el APK con el SHA-256 que dio firmar, no con el del artefacto', () => {
+    expect(jobs.firmar).toContain('sha256: \${{ steps.final.outputs.sha256 }}');
+    for (const j of [jobs.probar, jobs.publicar]) {
+      expect(j).toContain('needs.firmar.outputs.sha256');
+    }
+  });
+
+  it('el APK sin firmar tiene un nombre inconfundible y dura un día', () => {
+    expect(jobs.compilar).toMatch(/name: apk-SIN-FIRMAR-no-publicar/);
+    expect(jobs.compilar).toMatch(/retention-days: 1\b/);
+    expect(jobs.compilar).not.toMatch(/name: apk-release/);
+  });
+
+  it('en los PR el ensayo con keystore descartable pasa por el job firmar', () => {
+    expect(jobs.firmar).toContain(
+      'Ensayo de firma con un keystore descartable',
     );
+    expect(jobs.firmar).toContain("github.event_name == 'pull_request'");
+    expect(jobs.compilar).not.toContain('Ensayo de firma');
+  });
+
+  it('el pull_request incluye todos los scripts de firma', () => {
+    for (const ruta of [
+      '.github/workflows/release.yml',
+      '.github/scripts/comprobar-keystore.sh',
+      '.github/scripts/firmar-apk.sh',
+      '.github/scripts/verificar-firma.sh',
+      '.github/scripts/comprobar-version.sh',
+      '.maestro-release/**',
+    ]) {
+      expect(yml).toContain(`- '${ruta}'`);
+    }
+    // Los scripts de compilar entran por el patrón *release*.
+    expect(yml).toContain('.github/scripts/*release*');
   });
 
   it('no usa cachés ni actualiza nada con `latest`', () => {
@@ -96,9 +180,7 @@ describe('release.yml: reglas de seguridad', () => {
     expect(yml).not.toMatch(/@latest|:latest/);
   });
 
-  it('solo publica con una etiqueta y después de la prueba', () => {
-    const publicar = yml.slice(yml.indexOf('  publicar:'));
-    expect(publicar).toContain("github.ref_type == 'tag'");
-    expect(publicar).toMatch(/needs: \[compilar, probar\]/);
+  it('solo publica con una etiqueta y después de la firma y la prueba', () => {
+    expect(jobs.publicar).toContain("github.ref_type == 'tag'");
   });
 });
