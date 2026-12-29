@@ -467,7 +467,7 @@ En la versión web, `_layout.tsx` muestra una franja fija arriba, de una o dos l
 
 | Variable | Ejemplo | De dónde sale |
 |---|---|---|
-| `MOVIL_ORIGENES` | `https://purareserva-movil.vercel.app,http://localhost:8081` | El dominio que Vercel asigne al proyecto web de la app en el paso 17, más el de Expo web en local. |
+| `MOVIL_ORIGENES` | `https://purareserva-movil.vercel.app` | El dominio del proyecto `purareserva-movil` en Vercel (paso 17, ya cargado en producción). Solo ese dominio, sin localhost: para probar Expo web contra la web local se agrega `http://localhost:8081` en el `.env` local de la web, nunca en producción. |
 
 ## 12. Orden de construcción
 
