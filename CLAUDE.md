@@ -718,6 +718,9 @@ npx skills find stripe checkout
 
 - `app.config.ts` con `web.output: 'single'`. `vercel.json` con build `npx expo export -p web`, salida `dist` y reescritura de todo a `/index.html`.
 - `Platform.OS === 'web'`: sin notificaciones, `almacen.ts` en localStorage, Checkout en pestaña nueva y aviso fijo (sección 9).
+- Accesibilidad en la web (estado al 28-dic):
+  - `findNodeHandle` ya no está pendiente: `ReservaForm` no lo llama ni mueve el foco del lector cuando `Platform.OS === 'web'` (en react-native-web `findNodeHandle` lanza un error). Tiene prueba en `tests/componentes/ReservaForm.test.tsx`. En iOS y Android queda igual.
+  - Sigue pendiente `aria-hidden`: react-native-web no entiende `accessibilityElementsHidden` ni `importantForAccessibility`, así que donde se oculta algo al lector hay que sumar `aria-hidden`. Ya lo tiene `OcupacionBar` (`soloVisual`); falta, entre otros, en `TourCard`, `Campo`, `Boton`, `Filtros`, `Escribiendo`, `TarjetaTourChat` y las pantallas de negocio y de tour.
 - Nuevo proyecto en Vercel (plan Hobby gratis), `purareserva-movil`, conectado al repo, con las variables `EXPO_PUBLIC_*` de producción.
 - Agregar el dominio asignado a `MOVIL_ORIGENES` en el proyecto web de Vercel y redesplegar la web.
 - **Verificación:**
