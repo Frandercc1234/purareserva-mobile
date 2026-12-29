@@ -46,6 +46,10 @@ _Capturas de la app (versión web de Expo a 375 px, con datos de la demo). Hay m
 - **Maqueta en HTML, aprobada antes de construir las pantallas** ([`design/maqueta/`](design/maqueta/)).
 - **Costo cero.** Sin tiendas de aplicaciones, sin EAS Build y sin cuentas pagas: el APK se compila en GitHub Actions.
 
+## Cómo se hizo
+
+Lo construí con Claude Code. Definí el alcance y las reglas, aprobé el diseño y los textos, revisé cada PR y probé la app en mi iPhone. El plano completo está en [`CLAUDE.md`](CLAUDE.md).
+
 ## Cambios que pidió el backend
 
 Se hicieron en [purareserva](https://github.com/Frandercc1234/purareserva), en dos momentos:
