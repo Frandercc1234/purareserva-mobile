@@ -51,6 +51,11 @@ test-results/
 .env
 .env.local
 
-# capturas de página completa de la maqueta (solo se versiona 02-tour-completa)
+# capturas de la maqueta que se regeneran con `npm run capturas:maqueta` y no se versionan
+# (texto al 200 % y página completa); ver design/maqueta/README.md
+design/capturas/maqueta/*-200.png
 design/capturas/maqueta/*-completa.png
-!design/capturas/maqueta/02-tour-completa.png
+
+# skills de terceros instaladas en el paso 0 (siguen en el disco; el origen y las versiones
+# están en skills-lock.json y design/skills.md)
+/.claude/skills/
