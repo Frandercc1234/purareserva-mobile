@@ -1,6 +1,6 @@
 # Accesibilidad (paso 15)
 
-Repaso de todas las pantallas contra la sección 10 de `CLAUDE.md`. Lo que se pudo comprobar en Jest está comprobado; lo que necesita un teléfono (VoiceOver real, texto grande real, "Reducir movimiento" real) está en el checklist del final.
+Repaso de todas las pantallas contra la sección 10 de `CLAUDE.md`. Lo que se pudo comprobar en Jest está comprobado; lo que necesita un teléfono está en el checklist del final. VoiceOver ya se probó a mano en un iPhone (ver "Prueba manual con VoiceOver"); texto grande real y "Reducir movimiento" real siguen sin comprobarse.
 
 ## Qué se revisó
 
@@ -61,9 +61,12 @@ Además:
 - `Ajustes` (`tests/componentes/AjustesYNoEncontrada.test.tsx`): un solo encabezado, grupo de radios con "seleccionado", el cambio de idioma se ve al instante en Ajustes y en otra pantalla que lee el idioma, se guarda en `pr.idioma` (y si guardar falla igual cambia), versión y `expectAccesible`.
 - `tests/componentes/MovimientoYLector.test.tsx`: hook `useReducirMovimiento`, hoja de filtros (`slide` y `none`), texto de campo fuera del lector, `Escribiendo` sin región viva y unidad de salida en la agenda.
 
+## Prueba manual con VoiceOver
+
+Frander hizo la prueba manual con VoiceOver en su iPhone. Este documento no registra el resultado punto por punto: los puntos de VoiceOver del checklist de más abajo no se marcaron uno por uno.
+
 ## Lo que NO se pudo verificar sin teléfono
 
-- Cómo suena realmente con VoiceOver (orden, pausas, que las pistas y los anuncios en cola no se pisen) y que el foco de lector llegue al valor de personas.
 - Que el anillo de 2 px se vea bien en el iPhone y que el campo no tenga un salto visible al enfocar.
 - Texto grande real: las pantallas se diseñaron para que los textos pasen a varias líneas, pero el corte real se ve solo con "Tamaños más grandes". Las 4 capturas pedidas en el plano (`design/capturas/accesibilidad/`) no se sacaron.
 - "Reducir movimiento" real: que `Stack` y la hoja de filtros cambien sin animación.
@@ -71,6 +74,8 @@ Además:
 - Objetivos de 44 px medidos: Jest no calcula el layout; están garantizados por las clases (`min-h-[44px]`, `h-[44px] w-[44px]`) y `hitSlop`.
 
 ## Checklist para el iPhone (unos 15 minutos)
+
+La prueba de VoiceOver ya se hizo (ver arriba); la sección **VoiceOver** queda como guía para repetirla, y el resto (texto grande, "Reducir movimiento", anillo de foco) sigue pendiente.
 
 Antes: Ajustes > Accesibilidad > VoiceOver (o triple clic del botón lateral). Deslizá a la derecha para ir al siguiente elemento, doble toque para activar.
 
