@@ -9,12 +9,12 @@ App móvil (Expo y React Native, iPhone y Android) para buscar tours en Guanacas
 
 **Es un proyecto personal de portafolio.** Los pagos funcionan solo en modo de prueba de Stripe: no se cobra dinero real. Los tours y las operadoras de la demo son de ejemplo.
 
-|                      |                                                                                |
-| -------------------- | ------------------------------------------------------------------------------ |
-| 🌐 Demo web          | https://purareserva-movil.vercel.app                                           |
-| 📱 APK de Android    | _Pendiente: se publicará en GitHub Releases cuando corra la primera etiqueta._ |
-| 🎬 Video (60 a 90 s) | _Pendiente._                                                                   |
-| 🧩 Backend y web     | https://github.com/Frandercc1234/purareserva                                   |
+|                      |                                                                                                                            |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| 🌐 Demo web          | https://purareserva-movil.vercel.app                                                                                       |
+| 📱 APK de Android    | [Última versión en GitHub Releases](https://github.com/Frandercc1234/purareserva-mobile/releases/latest) (69 MiB, Android) |
+| 🎬 Video (60 a 90 s) | _Pendiente._                                                                                                               |
+| 🧩 Backend y web     | https://github.com/Frandercc1234/purareserva                                                                               |
 
 <p>
   <img src="design/capturas/app/01-explorar.png" alt="Explorar: lista de tours con buscador y filtros" width="220">
@@ -59,7 +59,14 @@ Se hicieron en [purareserva](https://github.com/Frandercc1234/purareserva), en d
 
 ## Versión web
 
-La versión web es una demostración: no tiene notificaciones y las reservas se guardan en el navegador en el que se hicieron. Para la experiencia completa (recordatorios de la salida, reservas guardadas en el teléfono con almacenamiento seguro) abrí la app con Expo Go en tu teléfono (SDK 58) o instalá el APK de Android cuando esté publicado.
+La versión web es una demostración: no tiene notificaciones y las reservas se guardan en el navegador en el que se hicieron. Para la experiencia completa (recordatorios de la salida, reservas guardadas en el teléfono con almacenamiento seguro) abrí la app con Expo Go en tu teléfono (SDK 58) o instalá el APK de Android.
+
+### Instalar el APK
+
+1. Descargá el archivo `.apk` del [último Release](https://github.com/Frandercc1234/purareserva-mobile/releases/latest) desde el navegador del teléfono.
+2. Cuando Android lo pida, permití la instalación desde ese navegador y abrí el archivo.
+
+El APK está firmado y su SHA-256 está en las notas del Release, para comprobar que el archivo descargado es el publicado.
 
 ## Cómo correrlo
 
@@ -106,6 +113,8 @@ La compilación en frío, sin ninguna caché (ni de APK ni de Gradle), tardó 11
 Los siete flujos de Maestro tardan entre 3 min 53 s y 4 min 21 s en total. El resto del job `e2e` es instalar dependencias, arrancar Supabase, compilar y arrancar la web, iniciar el emulador e instalar Maestro.
 
 Medido en el PR del paso 18 (corrida del 29-dic-2026, sin caché): el job `compilar` del release, con los tres ABI, tardó 20 min 56 s; `firmar`, 17 s. El APK pesa 69 MiB (73.047.545 bytes). `npm test` corre 640 pruebas en 53 suites.
+
+Ensayo de Release Android que pasó (corrida #8, a mano, del 29-dic-2026, sin caché): `compilar` 15 min 34 s, `firmar` 13 s y `probar` 2 min 20 s. En total, 19 min 7 s.
 
 </details>
 
