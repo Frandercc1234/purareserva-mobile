@@ -10,7 +10,7 @@ A mobile app (Expo and React Native, iPhone and Android) to browse tours in Guan
 | --------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | Web demo        | https://purareserva-movil.vercel.app                                                                                       |
 | Android APK     | [Latest version on GitHub Releases](https://github.com/Frandercc1234/purareserva-mobile/releases/latest) (69 MiB, Android) |
-| Video (60–90 s) | _Pending._                                                                                                                 |
+| Video (55 s)    | https://youtu.be/B4Rn2YGP6J8                                                                                               |
 | Backend and web | https://github.com/Frandercc1234/purareserva                                                                               |
 
 <p>

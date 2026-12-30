@@ -731,7 +731,7 @@ npx skills find stripe checkout
   - Una reserva con 4242 queda confirmada en Mis reservas.
   - En la consola del navegador no hay errores de CORS.
 
-### Paso 18. APK de release
+### Paso 18. APK de release (hecho el 29-dic-2026)
 
 - `.github/workflows/release.yml`, con cinco jobs encadenados: `comprobar-keystore` → `compilar` → `firmar` → `probar` → `publicar`. Se dispara con una etiqueta `v*` y también a mano (`workflow_dispatch`): a mano hace todo menos publicar, para ensayar antes de crear la etiqueta. Un PR que toca esos archivos pasa por el mismo camino pero sin secretos: `compilar` y `firmar` corren, y `firmar` ensaya los scripts con un keystore descartable creado en el momento (ese APK no se sube ni se prueba en el emulador).
   1. **`comprobar-keystore`:** job corto y propio, con los secretos y sin `npm ci` ni acciones de terceros. Falla en segundos, con un mensaje claro y sin mostrar valores, si falta un secreto, la contraseña no abre el keystore, no es PKCS12 o no tiene el alias.
@@ -743,7 +743,7 @@ npx skills find stripe checkout
 - **Versiones del APK.** La etiqueta tiene que ser `v` + `version` de `app.config.ts`: si no coinciden, el workflow falla antes de compilar. La etiqueta también tiene que apuntar a un commit de `main`. `version` (X.Y.Z) es lo que ve la gente. `android.versionCode` es un entero que Android usa para decidir si un APK es más nuevo que el instalado: **hay que subirlo en 1 en cada APK que se publique** (cada etiqueta nueva), aunque `version` no cambie, porque Android no instala encima un APK con un `versionCode` menor, y con el mismo número no puede saber cuál es más nuevo. El workflow no detecta si se olvidó subirlo. No se baja nunca y no se reutiliza. Un ensayo a mano no consume `versionCode`. Se cambia en el mismo commit que `version`.
 - **Verificación:** la etiqueta `v1.0.0` crea un Release con `purareserva-v1.0.0.apk` y su SHA-256. Antes, un ensayo a mano (`workflow_dispatch`) pasa los jobs `comprobar-keystore`, `compilar`, `firmar` y `probar`. El emulador del CI abre Explorar con datos de producción.
 
-### Paso 19. README y video
+### Paso 19. README y video (hecho el 29-dic-2026)
 
 - README en español:
   - Qué es, capturas y enlaces: web de la app, APK y cómo abrirla en Expo Go.

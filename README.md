@@ -9,12 +9,12 @@ App móvil (Expo y React Native, iPhone y Android) para buscar tours en Guanacas
 
 **Es un proyecto personal de portafolio.** Los pagos funcionan solo en modo de prueba de Stripe: no se cobra dinero real. Los tours y las operadoras de la demo son de ejemplo.
 
-|                      |                                                                                                                            |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| 🌐 Demo web          | https://purareserva-movil.vercel.app                                                                                       |
-| 📱 APK de Android    | [Última versión en GitHub Releases](https://github.com/Frandercc1234/purareserva-mobile/releases/latest) (69 MiB, Android) |
-| 🎬 Video (60 a 90 s) | _Pendiente._                                                                                                               |
-| 🧩 Backend y web     | https://github.com/Frandercc1234/purareserva                                                                               |
+|                   |                                                                                                                            |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| 🌐 Demo web       | https://purareserva-movil.vercel.app                                                                                       |
+| 📱 APK de Android | [Última versión en GitHub Releases](https://github.com/Frandercc1234/purareserva-mobile/releases/latest) (69 MiB, Android) |
+| 🎬 Video (55 s)   | https://youtu.be/B4Rn2YGP6J8                                                                                               |
+| 🧩 Backend y web  | https://github.com/Frandercc1234/purareserva                                                                               |
 
 <p>
   <img src="design/capturas/app/01-explorar.png" alt="Explorar: lista de tours con buscador y filtros" width="220">
